@@ -2,14 +2,14 @@ import React, { useState } from 'react';
 import { cn } from './lib/utils';
 import { Zap, ArrowRight, Lightbulb, Users, BarChart } from 'lucide-react';
 
-const Home: React.FC = () => {
-  const [epicDescription, setEpicDescription] = useState<string>('');
-  const [isGenerating, setIsGenerating] = useState<boolean>(false);
-  const [showSuccess, setShowSuccess] = useState<boolean>(false);
+const Home = () => {
+  const [epicDescription, setEpicDescription] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
-  const handleGenerateTasks = async (e: React.FormEvent) => {
+  const handleGenerateTasks = async e => {
     e.preventDefault();
-    
+
     if (!epicDescription.trim()) {
       alert(
         'Please enter a description for your epic before generating tasks.'
