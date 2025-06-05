@@ -15,7 +15,7 @@ export const sprints = [
   },
 ];
 
-export const tasks = [
+export const features = [
   {
     id: 'T1',
     sprintId: 1,
@@ -25,7 +25,7 @@ export const tasks = [
     estimatedHours: 6,
     priority: 'high',
     assignee: 'Alex',
-    subtasks: [
+    tasks: [
       {
         id: 'ST1',
         title: 'OAuth UI',
@@ -53,7 +53,7 @@ export const tasks = [
     estimatedHours: 4,
     priority: 'medium',
     assignee: null,
-    subtasks: [],
+    tasks: [],
   },
   {
     id: 'T3',
@@ -64,7 +64,7 @@ export const tasks = [
     estimatedHours: 3,
     priority: 'low',
     assignee: 'Jamie',
-    subtasks: [],
+    tasks: [],
   },
 ];
 
