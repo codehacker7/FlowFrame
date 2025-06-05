@@ -1,14 +1,15 @@
 import { ChevronDown, ChevronRight, Clock, Edit3, MoreHorizontal, UserPlus } from "lucide-react";
 import {cn} from "../../lib/utils";
-import TaskCard from "./FeatureCard";
+import TaskCard from "./TaskCard";
 
-export default function FeatureCard({ feature, expandedTasks, toggleTaskExpansion, autoAssignTask, handleTaskEdit, getPriorityColor, getStatusIcon, getTicketNumber }) {
+export default function FeatureCard({ feature, expandedFeatures, toggleFeatureExpansion, autoAssignTask, handleTaskEdit, getPriorityColor, getStatusIcon, getTicketNumber }) {
+  console.log(feature)
   return (
     <div className="space-y-3">
       <div className={cn("p-6 rounded-xl border-l-4 border shadow-sm hover:shadow-md transition-all", getPriorityColor(feature.priority))} style={{ backgroundColor: 'var(--color-background)', borderColor: 'var(--color-border)' }}>
         <div className="flex gap-4">
-          <button onClick={() => toggleTaskExpansion(feature.id)} className="mt-1 hover:bg-gray-100 p-2 rounded-lg">
-            {expandedTasks.has(feature.id) ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+          <button onClick={() => toggleFeatureExpansion(feature.id)} className="mt-1 hover:bg-gray-100 p-2 rounded-lg">
+            {expandedFeatures.has(feature.id) ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
           </button>
           <div className="mt-1">{getStatusIcon(feature.status)}</div>
           <div className="flex-1">
@@ -56,7 +57,7 @@ export default function FeatureCard({ feature, expandedTasks, toggleTaskExpansio
         </div>
       </div>
 
-      {expandedTasks.has(feature.id) && feature.tasks?.length > 0 && (
+      {expandedFeatures.has(feature.id) && feature.tasks?.length > 0 && (
         <div className="ml-12 space-y-3">
           {feature.tasks.map(task => (
             <TaskCard key={task.id} task={task} handleTaskEdit={handleTaskEdit} autoAssignTask={autoAssignTask} getStatusIcon={getStatusIcon} getTicketNumber={getTicketNumber} />

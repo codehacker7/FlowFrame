@@ -15,7 +15,7 @@ export const sprints = [
   },
 ];
 
-export const features = [
+export const allFeatures = [
   {
     id: 'T1',
     sprintId: 1,
@@ -68,8 +68,8 @@ export const features = [
   },
 ];
 
-export const getTasksBySprint = (sprintId, allTasks) =>
-  allTasks.filter((t) => t.sprintId === sprintId);
+export const getTasksBySprint = (sprintId) =>
+  allFeatures.filter((t) => t.sprintId === sprintId);
 
 export const getSprintStatusColor = (status) => {
   switch (status) {

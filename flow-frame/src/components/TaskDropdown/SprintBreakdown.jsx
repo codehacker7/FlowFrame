@@ -1,6 +1,6 @@
 import SprintCard from "./SprintCard";
 
-export default function SprintBreakdown({ sprints, expandedSprints, expandedTasks, toggleSprintExpansion, toggleTaskExpansion, autoAssignTask, handleTaskEdit, getTasksBySprint, getSprintStatusColor, getPriorityColor, getStatusIcon, getTicketNumber }) {
+export default function SprintBreakdown({ sprints, expandedSprints, expandedFeatures, toggleSprintExpansion, toggleFeatureExpansion, autoAssignTask, handleTaskEdit, getTasksBySprint, getSprintStatusColor, getPriorityColor, getStatusIcon, getTicketNumber }) {
   return (
     <div className="space-y-6">
       {sprints.map((sprint) => (
@@ -8,9 +8,9 @@ export default function SprintBreakdown({ sprints, expandedSprints, expandedTask
           key={sprint.id}
           sprint={sprint}
           expanded={expandedSprints.has(sprint.id)}
-          expandedTasks={expandedTasks}
+          expandedFeatures={expandedFeatures}
           onToggle={() => toggleSprintExpansion(sprint.id)}
-          toggleTaskExpansion={toggleTaskExpansion}
+          toggleFeatureExpansion={toggleFeatureExpansion}
           autoAssignTask={autoAssignTask}
           handleTaskEdit={handleTaskEdit}
           getTasksBySprint={getTasksBySprint}

@@ -7,7 +7,6 @@ import SprintBreakdown from '../components/TaskDropdown/SprintBreakdown';
 import { useState } from "react";
 import {
   sprints,
-  features,
   getTasksBySprint,
   getSprintStatusColor,
   getPriorityColor,
@@ -17,7 +16,7 @@ import {
 
 const Tasks = () => {
   const [expandedSprints, setExpandedSprints] = useState(new Set());
-  const [expandedTasks, setExpandedTasks] = useState(new Set());
+  const [expandedFeatures, setExpandedFeatures] = useState(new Set());
 
   const toggleSprintExpansion = (id) => {
     setExpandedSprints((prev) => {
@@ -27,8 +26,8 @@ const Tasks = () => {
     });
   };
 
-  const toggleTaskExpansion = (id) => {
-    setExpandedTasks((prev) => {
+  const toggleFeatureExpansion = (id) => {
+    setExpandedFeatures((prev) => {
       const newSet = new Set(prev);
       newSet.has(id) ? newSet.delete(id) : newSet.add(id);
       return newSet;
@@ -40,17 +39,18 @@ const Tasks = () => {
         <SprintBreakdown
         sprints={sprints}
         expandedSprints={expandedSprints}
-        expandedTasks={expandedTasks}
+        expandedFeatures={expandedFeatures}
         toggleSprintExpansion={toggleSprintExpansion}
-        toggleTaskExpansion={toggleTaskExpansion}
+        toggleFeatureExpansion={toggleFeatureExpansion}
         autoAssignTask={(id) => console.log('Auto-assign', id)}
         handleTaskEdit={(task) => console.log('Edit task', task)}
-        getTasksBySprint={(id) => getTasksBySprint(id, features)}
+        getTasksBySprint={(id) => getTasksBySprint(id)}
         getSprintStatusColor={getSprintStatusColor}
         getPriorityColor={getPriorityColor}
         getStatusIcon={getStatusIcon}
         getTicketNumber={getTicketNumber}
       />
+      
     </div>
   )
 }

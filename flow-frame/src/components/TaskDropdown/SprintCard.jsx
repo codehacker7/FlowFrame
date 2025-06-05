@@ -1,10 +1,11 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
 import { ChevronDown, ChevronRight, Clock } from "lucide-react";
 import TaskCard from "./TaskCard";
+import FeatureCard from "./FeatureCard";
 
 export default function SprintCard({
-  sprint, expanded, onToggle, expandedTasks,
-  toggleTaskExpansion, autoAssignTask, handleTaskEdit,
+  sprint, expanded, onToggle, expandedFeatures,
+  toggleFeatureExpansion, autoAssignTask, handleTaskEdit,
   getTasksBySprint, getPriorityColor,
   getStatusIcon, getTicketNumber
 }) {
@@ -39,14 +40,14 @@ export default function SprintCard({
 
         <CollapsibleContent>
           <div className="p-6 space-y-4">
-            {sprintTasks.map(task => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                expandedTasks={expandedTasks}
-                toggleTaskExpansion={toggleTaskExpansion}
+            {sprintTasks.map(feature => (
+              <FeatureCard
+                key={feature.id}
+                feature={feature}
+                expandedFeatures={expandedFeatures}
+                toggleFeatureExpansion={toggleFeatureExpansion}
                 autoAssignTask={autoAssignTask}
-                handleTaskEdit={handleTaskEdit}
+                handleTaskEdit={handleTaskEdit} 
                 getPriorityColor={getPriorityColor}
                 getStatusIcon={getStatusIcon}
                 getTicketNumber={getTicketNumber}
