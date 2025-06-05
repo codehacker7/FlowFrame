@@ -7,7 +7,7 @@ import SprintBreakdown from '../components/TaskDropdown/SprintBreakdown';
 import { useState } from "react";
 import {
   sprints,
-  tasks,
+  features,
   getTasksBySprint,
   getSprintStatusColor,
   getPriorityColor,
@@ -45,7 +45,7 @@ const Tasks = () => {
         toggleTaskExpansion={toggleTaskExpansion}
         autoAssignTask={(id) => console.log('Auto-assign', id)}
         handleTaskEdit={(task) => console.log('Edit task', task)}
-        getTasksBySprint={(id) => getTasksBySprint(id, tasks)}
+        getTasksBySprint={(id) => getTasksBySprint(id, features)}
         getSprintStatusColor={getSprintStatusColor}
         getPriorityColor={getPriorityColor}
         getStatusIcon={getStatusIcon}
