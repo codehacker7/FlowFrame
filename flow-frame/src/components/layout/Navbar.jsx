@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { User, Home, Kanban, Calendar, Zap } from 'lucide-react';
 import { CheckSquare } from 'lucide-react';
 
-
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
