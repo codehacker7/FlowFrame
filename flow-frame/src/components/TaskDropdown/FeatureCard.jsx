@@ -3,7 +3,8 @@ import {cn} from "../../lib/utils";
 import TaskCard from "./TaskCard";
 
 export default function FeatureCard({ feature, expandedFeatures, toggleFeatureExpansion, autoAssignTask, handleTaskEdit, getPriorityColor, getStatusIcon, getTicketNumber }) {
-  console.log(feature)
+
+  
   return (
     <div className="space-y-3">
       <div className={cn("p-6 rounded-xl border-l-4 border shadow-sm hover:shadow-md transition-all", getPriorityColor(feature.priority))} style={{ backgroundColor: 'var(--color-background)', borderColor: 'var(--color-border)' }}>

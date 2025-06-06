@@ -1,4 +1,20 @@
-export const sprints = [
+import React from 'react';
+
+export const mockSprints = [
+  {
+    id: 'sprint-1',
+    name: 'Sprint 1 - Core Features',
+    startDate: new Date('2024-01-01'),
+    endDate: new Date('2024-01-14'),
+    status: 'active',
+  },
+  {
+    id: 'sprint-2',
+    name: 'Sprint 2 - Enhanced UI',
+    startDate: new Date('2024-01-15'),
+    endDate: new Date('2024-01-28'),
+    status: 'planning',
+  },
   {
     id: 1,
     name: 'Sprint Alpha',
@@ -12,10 +28,10 @@ export const sprints = [
     status: 'completed',
     startDate: '2025-05-15',
     endDate: '2025-05-30',
-  },
+  }
 ];
 
-export const allFeatures = [
+export const mockFeatures = [
   {
     id: 'T1',
     sprintId: 1,
@@ -25,6 +41,7 @@ export const allFeatures = [
     estimatedHours: 6,
     priority: 'high',
     assignee: 'Alex',
+    isApproved: false,
     tasks: [
       {
         id: 'ST1',
@@ -33,6 +50,7 @@ export const allFeatures = [
         estimatedHours: 2,
         status: 'done',
         assignee: 'Dana',
+        isApproved: false,
       },
       {
         id: 'ST2',
@@ -41,6 +59,7 @@ export const allFeatures = [
         estimatedHours: 1,
         status: 'in_progress',
         assignee: null,
+        isApproved: false,
       },
     ],
   },
@@ -53,6 +72,7 @@ export const allFeatures = [
     estimatedHours: 4,
     priority: 'medium',
     assignee: null,
+    isApproved: false,
     tasks: [],
   },
   {
@@ -64,12 +84,40 @@ export const allFeatures = [
     estimatedHours: 3,
     priority: 'low',
     assignee: 'Jamie',
+    isApproved: false,
     tasks: [],
   },
 ];
 
-export const getTasksBySprint = (sprintId) =>
-  allFeatures.filter((t) => t.sprintId === sprintId);
+export const mockDevelopers = [
+  {
+    id: '1',
+    name: 'Alex',
+    email: 'alex@example.com',
+    skills: ['React', 'Firebase'],
+    experience: 'senior',
+    currentWorkload: 30,
+    maxCapacity: 40,
+    completedTasks: 22,
+    activeFeaturesCount: 2,
+    joinedAt: new Date('2023-01-01'),
+  },
+  {
+    id: '2',
+    name: 'Dana',
+    email: 'dana@example.com',
+    skills: ['UI', 'OAuth'],
+    experience: 'mid',
+    currentWorkload: 26,
+    maxCapacity: 40,
+    completedTasks: 18,
+    activeFeaturesCount: 3,
+    joinedAt: new Date('2023-02-01'),
+  },
+];
+
+export const getFeaturesBySprint = (sprintId) =>
+  mockFeatures.filter((f) => f.sprintId === sprintId);
 
 export const getSprintStatusColor = (status) => {
   switch (status) {
@@ -77,6 +125,8 @@ export const getSprintStatusColor = (status) => {
       return 'bg-blue-100 text-blue-800';
     case 'completed':
       return 'bg-green-100 text-green-800';
+    case 'planning':
+      return 'bg-purple-100 text-purple-800';
     default:
       return 'bg-gray-100 text-gray-800';
   }

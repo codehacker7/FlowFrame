@@ -8,6 +8,7 @@ export default function SprintCard({
   toggleFeatureExpansion, autoAssignTask, handleTaskEdit,
   getTasksBySprint, getPriorityColor,
   getStatusIcon, getTicketNumber
+  
 }) {
   const sprintTasks = getTasksBySprint(sprint.id);
   const totalHours = sprintTasks.reduce((acc, task) =>

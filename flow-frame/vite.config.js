@@ -8,8 +8,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     extensions: [".js", ".jsx", ".ts", ".tsx"],
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
   },
-  alias: {
-    "@": path.resolve(__dirname, "./src"),
-  },
-}) 
+})

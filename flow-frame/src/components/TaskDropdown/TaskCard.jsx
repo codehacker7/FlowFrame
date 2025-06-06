@@ -1,26 +1,36 @@
 import { Clock, Edit3, UserPlus } from 'lucide-react';
-
+import { Checkbox } from '../ui/checkbox';
 
 export default function TaskCard({
   task,
   handleTaskEdit,
   autoAssignTask,
-  getStatusIcon,
   getTicketNumber,
+  selectedApprovals,
+  handleApprovalChange
 }) {
   return (
     <div
+      key={task.id}
       className="p-4 rounded-lg border hover:shadow-sm transition"
       style={{
         backgroundColor: 'var(--color-background)',
         borderColor: 'var(--color-border)',
       }}
     >
-      <div className="flex gap-3">
-        <div className="mt-0.5">{getStatusIcon(task.status)}</div>
-        <div className="flex-1">
-          <div className="flex justify-between gap-3">
-            <div>
+      <div className="flex items-start gap-3">
+        {/* Approval Checkbox */}
+        <div className="mt-0.5">
+          <Checkbox
+            checked={selectedApprovals.has(task.id) || task.isApproved}
+            onCheckedChange={checked => handleApprovalChange(task.id, checked)}
+            disabled={task.isApproved}
+          />
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1">
               <div className="flex items-center gap-3 mb-2">
                 <h5
                   className="font-medium"
@@ -34,16 +44,21 @@ export default function TaskCard({
                 >
                   {getTicketNumber(task.id)}
                 </span>
+                {task.isApproved && (
+                  <span className="px-2 py-1 rounded-md text-xs font-medium bg-green-100 text-green-800">
+                    APPROVED
+                  </span>
+                )}
               </div>
               {task.description && (
                 <p
-                  className="text-sm mb-2"
+                  className="text-sm mb-2 leading-relaxed"
                   style={{ color: 'var(--color-textSecondary)' }}
                 >
                   {task.description}
                 </p>
               )}
-              <div className="flex gap-3 text-sm">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="flex items-center gap-1">
                   <Clock size={12} />
                   <span style={{ color: 'var(--color-text)' }}>
@@ -58,20 +73,34 @@ export default function TaskCard({
                     {task.assignee}
                   </span>
                 )}
+                <span
+                  className={cn(
+                    'px-2 py-1 rounded-full text-xs font-medium',
+                    task.priority === 'high'
+                      ? 'bg-red-100 text-red-800'
+                      : task.priority === 'medium'
+                        ? 'bg-yellow-100 text-yellow-800'
+                        : 'bg-green-100 text-green-800'
+                  )}
+                >
+                  {task.priority.toUpperCase()}
+                </span>
               </div>
             </div>
+
             <div className="flex items-center gap-1">
               <button
                 onClick={() => handleTaskEdit(task)}
-                className="p-1.5 hover:bg-primary/10 rounded cursor-pointer"
+                className="p-1.5 hover:bg-primary/10 rounded transition-colors"
                 title="Edit task"
               >
                 <Edit3 size={14} style={{ color: 'var(--color-primary)' }} />
               </button>
+
               {!task.assignee && (
                 <button
                   onClick={() => autoAssignTask(task.id)}
-                  className="p-1.5 hover:bg-primary/10 rounded"
+                  className="p-1.5 hover:bg-primary/10 rounded transition-colors"
                   title="Auto assign"
                 >
                   <UserPlus
