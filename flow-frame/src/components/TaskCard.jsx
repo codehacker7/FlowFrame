@@ -15,7 +15,12 @@ export default function TaskCard({ task, handleTaskEdit, autoAssignTask, getStat
                 </span>
               </div>
               {task.description && (
-                <p className="text-sm mb-2" style={{ color: 'var(--color-textSecondary)' }}>{task.description}</p>
+                <p
+                  className="text-sm mb-2"
+                  style={{ color: 'var(--color-textSecondary)' }}
+                >
+                  {task.description}
+                </p>
               )}
               <div className="flex gap-3 text-sm">
                 <span className="flex items-center gap-1">

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Zap, Lightbulb, Users, BarChart } from 'lucide-react';
-import EpicInputForm from '../components/EpicInputForm';
+import EpicInputForm from '../components/Epic/EpicInputForm';
 
 const Home = () => {
   const [showSuccess, setShowSuccess] = useState(false);
@@ -33,7 +33,7 @@ const Home = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       {/* Success Toast */}
       {showSuccess && (
         <div className="fixed bottom-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50">
@@ -41,7 +41,7 @@ const Home = () => {
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-4 py-12">
+      <div className="max-w-6xl mx-auto px-4 py-6">
         {/* Hero Section */}
         <div className="text-center mb-16">
           <div className="flex items-center justify-center gap-3 mb-8">
