@@ -1,7 +1,8 @@
 import Home from './Home.jsx';
+import Tasks from './pages/Tasks.jsx';
 
 function App() {
-  return <Home />;
+  return <Tasks />;
 }
 
 export default App;
