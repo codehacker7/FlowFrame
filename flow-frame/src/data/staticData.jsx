@@ -2,20 +2,6 @@ import React from 'react';
 
 export const mockSprints = [
   {
-    id: 'sprint-1',
-    name: 'Sprint 1 - Core Features',
-    startDate: new Date('2024-01-01'),
-    endDate: new Date('2024-01-14'),
-    status: 'active',
-  },
-  {
-    id: 'sprint-2',
-    name: 'Sprint 2 - Enhanced UI',
-    startDate: new Date('2024-01-15'),
-    endDate: new Date('2024-01-28'),
-    status: 'planning',
-  },
-  {
     id: 1,
     name: 'Sprint Alpha',
     status: 'active',
@@ -28,7 +14,14 @@ export const mockSprints = [
     status: 'completed',
     startDate: '2025-05-15',
     endDate: '2025-05-30',
-  }
+  },
+  {
+    id: 3,
+    name: 'Sprint Gamma',
+    status: 'planned',
+    startDate: '2025-06-15',
+    endDate: '2025-06-30',
+  },
 ];
 
 export const mockFeatures = [
@@ -51,6 +44,7 @@ export const mockFeatures = [
         status: 'done',
         assignee: 'Dana',
         isApproved: false,
+        priority: 'high',
       },
       {
         id: 'ST2',
@@ -60,6 +54,7 @@ export const mockFeatures = [
         status: 'in_progress',
         assignee: null,
         isApproved: false,
+        priority: 'low',
       },
     ],
   },
@@ -71,9 +66,20 @@ export const mockFeatures = [
     status: 'todo',
     estimatedHours: 4,
     priority: 'medium',
-    assignee: null,
+    assignee: 'Jamie',
     isApproved: false,
-    tasks: [],
+    tasks: [
+      {
+        id: 'ST3',
+        title: 'Firebase Config',
+        description: 'Initialize app and set up env variables',
+        estimatedHours: 2,
+        status: 'todo',
+        assignee: 'Jamie',
+        isApproved: false,
+        priority: 'medium',
+      },
+    ],
   },
   {
     id: 'T3',
@@ -85,7 +91,84 @@ export const mockFeatures = [
     priority: 'low',
     assignee: 'Jamie',
     isApproved: false,
-    tasks: [],
+    tasks: [
+      {
+        id: 'ST4',
+        title: 'Scaffold Project',
+        description: 'Install Vite, Tailwind, and set up folder structure',
+        estimatedHours: 3,
+        status: 'done',
+        assignee: 'Jamie',
+        isApproved: false,
+        priority: 'low',
+      },
+    ],
+  },
+  {
+    id: 'T4',
+    sprintId: 2,
+    title: 'Setup CI/CD',
+    description: 'Configure GitHub Actions for deployment',
+    status: 'done',
+    estimatedHours: 5,
+    priority: 'medium',
+    assignee: 'Morgan',
+    isApproved: false,
+    tasks: [
+      {
+        id: 'ST5',
+        title: 'Build Job',
+        description: 'Run linter, build, and tests on PR',
+        estimatedHours: 2,
+        status: 'done',
+        assignee: 'Morgan',
+        priority: 'medium',
+        isApproved: false,
+      },
+      {
+        id: 'ST6',
+        title: 'Deploy Job',
+        description: 'Deploy to staging',
+        estimatedHours: 3,
+        status: 'done',
+        assignee: 'Alex',
+        priority: 'medium',
+        isApproved: false,
+      },
+    ],
+  },
+  {
+    id: 'T5',
+    sprintId: 3,
+    title: 'User Profile Page',
+    description: 'Create UI and API for profile',
+    status: 'todo',
+    estimatedHours: 7,
+    priority: 'high',
+    assignee: 'Dana',
+    isApproved: false,
+    tasks: [
+      {
+        id: 'ST7',
+        title: 'Profile UI',
+        description: 'Avatar, username, and email form',
+        estimatedHours: 4,
+        status: 'todo',
+        assignee: 'Dana',
+        isApproved: false,
+        priority: 'high',
+      },
+      {
+        id: 'ST8',
+        title: 'Profile API',
+        description: 'GET/PUT endpoints for user profile',
+        estimatedHours: 3,
+        status: 'todo',
+        assignee: null,
+        isApproved: false,
+        priority: 'medium',
+      },
+    ],
   },
 ];
 
@@ -114,12 +197,36 @@ export const mockDevelopers = [
     activeFeaturesCount: 3,
     joinedAt: new Date('2023-02-01'),
   },
+  {
+    id: '3',
+    name: 'Jamie',
+    email: 'jamie@example.com',
+    skills: ['Tailwind', 'TypeScript', 'Testing'],
+    experience: 'junior',
+    currentWorkload: 18,
+    maxCapacity: 35,
+    completedTasks: 10,
+    activeFeaturesCount: 1,
+    joinedAt: new Date('2024-01-15'),
+  },
+  {
+    id: '4',
+    name: 'Morgan',
+    email: 'morgan@example.com',
+    skills: ['CI/CD', 'Node.js', 'Docker'],
+    experience: 'senior',
+    currentWorkload: 32,
+    maxCapacity: 40,
+    completedTasks: 25,
+    activeFeaturesCount: 2,
+    joinedAt: new Date('2022-08-01'),
+  },
 ];
 
-export const getFeaturesBySprint = (sprintId) =>
-  mockFeatures.filter((f) => f.sprintId === sprintId);
+export const getFeaturesBySprint = sprintId =>
+  mockFeatures.filter(f => f.sprintId === sprintId);
 
-export const getSprintStatusColor = (status) => {
+export const getSprintStatusColor = status => {
   switch (status) {
     case 'active':
       return 'bg-blue-100 text-blue-800';
@@ -132,7 +239,7 @@ export const getSprintStatusColor = (status) => {
   }
 };
 
-export const getPriorityColor = (priority) => {
+export const getPriorityColor = priority => {
   switch (priority) {
     case 'high':
       return 'border-red-400';
@@ -145,7 +252,7 @@ export const getPriorityColor = (priority) => {
   }
 };
 
-export const getStatusIcon = (status) => {
+export const getStatusIcon = status => {
   switch (status) {
     case 'todo':
       return <span className="text-gray-500">🕒</span>;
@@ -158,4 +265,4 @@ export const getStatusIcon = (status) => {
   }
 };
 
-export const getTicketNumber = (id) => `#${id}`;
+export const getTicketNumber = id => `#${id}`;

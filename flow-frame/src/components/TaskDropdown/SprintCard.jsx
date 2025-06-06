@@ -6,7 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import TasksFeatureCard from '../Feature/TasksFeatureCard';
+import TasksFeatureCard from './FeatureCard';
 
 const SprintCard = ({
   sprint,

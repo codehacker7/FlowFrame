@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '../ui/dialog';
+} from '@/components/ui/dialog';
 import {
   Form,
   FormControl,
@@ -16,74 +16,95 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '../ui/form';
-import { Input } from '../ui/input';
-import { Textarea } from '../ui/textarea';
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../ui/select';
-import { Button } from '../ui/button';
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn } from '@/lib/utils';
 
-const taskSchema = z.object({
+const itemSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
   status: z.enum(['todo', 'in-progress', 'done']),
   priority: z.enum(['low', 'medium', 'high']),
   assignee: z.string().optional(),
-  epic: z.string().optional(),
+  estimatedHours: z.number().optional(),
 });
 
 const EditTaskModal = ({
   isOpen,
   onClose,
-  task,
+  item,
+  isFeatureModal,
   mode,
   onSave,
   onDelete,
   defaultStatus = 'todo',
   selectedProject,
+  parentFeature,
 }) => {
   const form = useForm({
-    resolver: zodResolver(taskSchema),
+    resolver: zodResolver(itemSchema),
     defaultValues: {
-      title: task?.title || '',
-      description: task?.description || '',
-      status: task?.status || defaultStatus,
-      priority: task?.priority || 'medium',
-      assignee: task?.assignee || '',
-      epic: task?.epic || '',
+      title: item?.title || '',
+      description: item?.description || '',
+      status: item?.status || defaultStatus,
+      priority: item?.priority || 'medium',
+      assignee: item?.assignee || '',
+      estimatedHours: item?.estimatedHours || 0,
     },
   });
 
   const onSubmit = (data) => {
     if (!selectedProject) return;
 
-    const updatedTask = {
-      id: task?.id || Date.now().toString(),
-      title: data.title,
-      description: data.description,
-      status: data.status,
-      priority: data.priority,
-      assignee: data.assignee || undefined,
-      epic: data.epic || undefined,
-      projectId: selectedProject.id,
-      createdAt: task?.createdAt || new Date(),
-    };
+    if (isFeatureModal) {
+      const updatedFeature = {
+        id: item?.id || Date.now().toString(),
+        title: data.title,
+        description: data.description,
+        status: data.status,
+        priority: data.priority,
+        assignee: data.assignee || undefined,
+        estimatedHours: data.estimatedHours,
+        projectId: selectedProject.id,
+        isApproved: item?.isApproved || false,
+        createdAt: item?.createdAt || new Date(),
+        tasks: item?.tasks || [],
+      };
+      onSave(updatedFeature);
+    } else {
+      const updatedTask = {
+        id: item?.id || Date.now().toString(),
+        title: data.title,
+        description: data.description,
+        status: data.status,
+        priority: data.priority,
+        assignee: data.assignee || undefined,
+        estimatedHours: data.estimatedHours,
+        projectId: selectedProject.id,
+        parentFeatureId: parentFeature?.id,
+        isApproved: item?.isApproved || false,
+        createdAt: item?.createdAt || new Date(),
+      };
+      onSave(updatedTask);
+    }
 
-    onSave(updatedTask);
     onClose();
     form.reset();
   };
 
   const handleDelete = () => {
-    if (task && onDelete) {
-      onDelete(task.id);
+    if (item && onDelete) {
+      onDelete(item.id);
       onClose();
     }
   };
@@ -95,29 +116,22 @@ const EditTaskModal = ({
 
   if (!selectedProject) return null;
 
+  const modalTitle = isFeatureModal 
+    ? (mode === 'create' ? 'Create New Feature' : 'Edit Feature')
+    : (mode === 'create' ? 'Create New Task' : 'Edit Task');
+
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             <div className={cn('w-3 h-3 rounded-full', selectedProject.color)} />
-            {mode === 'create' ? `Create New Task in ${selectedProject.name}` : 'Edit Task'}
+            {modalTitle}
           </DialogTitle>
         </DialogHeader>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            {mode === 'edit' && (
-              <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
-                <div className="flex items-center gap-2">
-                  <div className={cn('w-3 h-3 rounded-full', selectedProject.color)} />
-                  <span className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
-                    {selectedProject.name}
-                  </span>
-                </div>
-              </div>
-            )}
-
             <FormField
               control={form.control}
               name="title"
@@ -125,7 +139,7 @@ const EditTaskModal = ({
                 <FormItem>
                   <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter task title..." {...field} />
+                    <Input placeholder={`Enter ${isFeatureModal ? 'feature' : 'task'} title...`} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -140,7 +154,7 @@ const EditTaskModal = ({
                   <FormLabel>Description</FormLabel>
                   <FormControl>
                     <Textarea 
-                      placeholder="Enter task description..." 
+                      placeholder={`Enter ${isFeatureModal ? 'feature' : 'task'} description...`} 
                       className="min-h-[80px]"
                       {...field} 
                     />
@@ -198,29 +212,36 @@ const EditTaskModal = ({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="assignee"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Assignee</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter assignee..." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <div className={cn("grid gap-4", isFeatureModal ? "grid-cols-1" : "grid-cols-2")}>
+              {!isFeatureModal && (
+                <FormField
+                  control={form.control}
+                  name="assignee"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assignee</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter assignee..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <FormField
                 control={form.control}
-                name="epic"
+                name="estimatedHours"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Epic</FormLabel>
+                    <FormLabel>Estimated Hours</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter epic..." {...field} />
+                      <Input 
+                        type="number" 
+                        placeholder="Hours..." 
+                        {...field}
+                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -230,7 +251,7 @@ const EditTaskModal = ({
 
             <DialogFooter className="flex justify-between">
               <div>
-                {mode === 'edit' && task && onDelete && (
+                {mode === 'edit' && item && onDelete && (
                   <Button
                     type="button"
                     variant="destructive"
@@ -247,7 +268,7 @@ const EditTaskModal = ({
                   Cancel
                 </Button>
                 <Button type="submit">
-                  {mode === 'create' ? 'Create Task' : 'Save Changes'}
+                  {mode === 'create' ? `Create ${isFeatureModal ? 'Feature' : 'Task'}` : 'Save Changes'}
                 </Button>
               </div>
             </DialogFooter>
