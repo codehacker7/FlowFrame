@@ -15,11 +15,11 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/boards" element={<Boards />} />
             <Route
-              path="/dashboard"
+              path="/tasks"
               element={
                 <div className="p-6">
                   <h1 className="text-2xl font-bold">
-                    Dashboard - Coming Soon
+                    Tasks - Coming Soon
                   </h1>
                 </div>
               }

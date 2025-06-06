@@ -1,6 +1,8 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { User, Home, BarChart3, Kanban, Calendar, Zap } from 'lucide-react';
+import { User, Home, Kanban, Calendar, Zap } from 'lucide-react';
+import { CheckSquare } from 'lucide-react';
+
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -8,7 +10,7 @@ export default function Navbar() {
 
   const navigationItems = [
     { name: 'Home', path: '/', icon: Home },
-    { name: 'Dashboard', path: '/dashboard', icon: BarChart3 },
+    { name: 'Tasks', path: '/tasks', icon: CheckSquare },
     { name: 'Boards', path: '/boards', icon: Kanban },
     { name: 'Sprint', path: '/sprint', icon: Calendar },
   ];
@@ -44,7 +46,7 @@ export default function Navbar() {
             <button
               key={item.name}
               onClick={() => handleNavigation(item.path)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                 isActive(item.path)
                   ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md'
                   : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
