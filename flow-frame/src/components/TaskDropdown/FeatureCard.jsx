@@ -34,11 +34,7 @@ export default function FeatureCard({ feature, expandedFeatures, toggleFeatureEx
                     "bg-green-100 text-green-800")}>
                     {feature.priority.toUpperCase()}
                   </span>
-                  {feature.tasks?.length > 0 && (
-                    <span style={{ color: 'var(--color-textSecondary)' }}>
-                      {feature.tasks.filter(st => st.status === 'done').length}/{feature.tasks.length} tasks completed
-                    </span>
-                  )}
+                 
                 </div>
               </div>
               <div className="flex items-center gap-2">
