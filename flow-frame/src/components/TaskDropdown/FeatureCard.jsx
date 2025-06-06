@@ -111,15 +111,7 @@ const FeatureCard = ({
                   >
                     {feature.priority.toUpperCase()}
                   </span>
-                  {feature.tasks && feature.tasks.length > 0 && (
-                    <span
-                      className="text-sm"
-                      style={{ color: 'var(--color-textSecondary)' }}
-                    >
-                      {feature.tasks.filter(t => t.status === 'done').length}/
-                      {feature.tasks.length} tasks completed
-                    </span>
-                  )}
+                
                 </div>
               </div>
 

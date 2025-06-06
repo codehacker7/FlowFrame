@@ -56,7 +56,6 @@ const EditTaskModal = ({
     defaultValues: {
       title: item?.title || '',
       description: item?.description || '',
-      status: item?.status || defaultStatus,
       priority: item?.priority || 'medium',
       assignee: item?.assignee || '',
       estimatedHours: item?.estimatedHours || 0,
@@ -71,7 +70,6 @@ const EditTaskModal = ({
         id: item?.id || Date.now().toString(),
         title: data.title,
         description: data.description,
-        status: data.status,
         priority: data.priority,
         assignee: data.assignee || undefined,
         estimatedHours: data.estimatedHours,
@@ -86,7 +84,6 @@ const EditTaskModal = ({
         id: item?.id || Date.now().toString(),
         title: data.title,
         description: data.description,
-        status: data.status,
         priority: data.priority,
         assignee: data.assignee || undefined,
         estimatedHours: data.estimatedHours,

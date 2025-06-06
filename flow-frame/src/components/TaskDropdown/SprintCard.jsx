@@ -58,9 +58,7 @@ const SprintCard = ({
                     <span>
                       {new Date(sprint.startDate).toLocaleDateString()} - {new Date(sprint.endDate).toLocaleDateString()}
                     </span>
-                    <span className={cn('px-2 py-1 rounded-full text-xs font-medium', getSprintStatusColor(sprint.status))}>
-                      {sprint.status.toUpperCase()}
-                    </span>
+                   
                     <span className="flex items-center gap-1">
                       <Clock size={12} />
                       {totalHours}h total
