@@ -18,10 +18,9 @@ const SprintBreakdown = ({
   onCollapseAll,
   onApproveSelected,
   onApproveAll,
-  getFeaturesBySprint,
   getTicketNumber,
   getPriorityColor,
-  getSprintStatusColor,
+
 }) => {
   return (
     <>
@@ -35,8 +34,8 @@ const SprintBreakdown = ({
 
       {/* Sprint List */}
       <div className="space-y-6">
-        {sprints.map((sprint) => {
-          const sprintFeatures = getFeaturesBySprint(sprint.id);
+        {Object.values(sprints).map((sprint) => {
+          const sprintFeatures = sprint.featureIds.map((featureId) => features[featureId]);
 
           return (
             <SprintCard
@@ -54,7 +53,7 @@ const SprintBreakdown = ({
               onAutoAssignTask={onAutoAssignTask}
               getTicketNumber={getTicketNumber}
               getPriorityColor={getPriorityColor}
-              getSprintStatusColor={getSprintStatusColor}
+
             />
           );
         })}

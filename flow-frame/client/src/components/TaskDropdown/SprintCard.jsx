@@ -10,6 +10,7 @@ import TasksFeatureCard from './FeatureCard';
 
 const SprintCard = ({
   sprint,
+  features,
   sprintFeatures,
   expandedSprints,
   expandedFeatures,
@@ -22,14 +23,16 @@ const SprintCard = ({
   onAutoAssignTask,
   getTicketNumber,
   getPriorityColor,
-  getSprintStatusColor,
+
 }) => {
-  const totalHours = sprintFeatures.reduce((acc, feature) =>
-    acc +
-    feature.estimatedHours +
-    (feature.tasks?.reduce((taskAcc, task) =>
-      taskAcc + (task.estimatedHours || 0), 0) || 0), 0
-  );
+  // const totalHours = sprintFeatures.reduce((acc, feature) =>
+  //   acc +
+  //   feature.estimatedHours +
+  //   (feature.tasks?.reduce((taskAcc, task) =>
+  //     taskAcc + (task.estimatedHours || 0), 0) || 0), 0
+  // );
+
+  const totalHours =2;
 
   return (
     <Collapsible
@@ -52,7 +55,7 @@ const SprintCard = ({
                 }
                 <div>
                   <h3 className="text-lg font-semibold mb-1" style={{ color: 'var(--color-text)' }}>
-                    {sprint.name}
+                    {sprint.title}
                   </h3>
                   <div className="flex items-center gap-4 text-sm" style={{ color: 'var(--color-textSecondary)' }}>
                     <span>
@@ -82,6 +85,7 @@ const SprintCard = ({
             {sprintFeatures.map((feature) => (
               <TasksFeatureCard
                 key={feature.id}
+                sprintId={sprint.id}
                 feature={feature}
                 expandedFeatures={expandedFeatures}
                 selectedApprovals={selectedApprovals}

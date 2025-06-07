@@ -9,8 +9,10 @@ import {
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import TaskCard from './TaskCard';
+import { mockProjectData } from '@/data/staticData';
 
 const FeatureCard = ({
+  sprintId,
   feature,
   expandedFeatures,
   selectedApprovals,
@@ -111,7 +113,6 @@ const FeatureCard = ({
                   >
                     {feature.priority.toUpperCase()}
                   </span>
-                
                 </div>
               </div>
 
@@ -133,19 +134,22 @@ const FeatureCard = ({
         </div>
       </div>
 
-      {expandedFeatures.has(feature.id) && feature.tasks && (
+      {expandedFeatures.has(feature.id) && feature.taskIds && (
         <div className="ml-12 space-y-3">
-          {feature.tasks.map(task => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              selectedApprovals={selectedApprovals}
-              onApprovalChange={onApprovalChange}
-              onTaskEdit={onTaskEdit}
-              onAutoAssignTask={onAutoAssignTask}
-              getTicketNumber={getTicketNumber}
-            />
-          ))}
+          {feature.taskIds
+            .map(taskId => mockProjectData.tasks[taskId])
+            .filter(task => task.sprintId === sprintId)
+            .map(task => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                selectedApprovals={selectedApprovals}
+                onApprovalChange={onApprovalChange}
+                onTaskEdit={onTaskEdit}
+                onAutoAssignTask={onAutoAssignTask}
+                getTicketNumber={getTicketNumber}
+              />
+            ))}
         </div>
       )}
     </div>
