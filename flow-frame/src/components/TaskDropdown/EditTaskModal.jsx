@@ -56,13 +56,14 @@ const EditTaskModal = ({
     defaultValues: {
       title: item?.title || '',
       description: item?.description || '',
+      status: item?.status || defaultStatus,
       priority: item?.priority || 'medium',
       assignee: item?.assignee || '',
       estimatedHours: item?.estimatedHours || 0,
     },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = data => {
     if (!selectedProject) return;
 
     if (isFeatureModal) {
@@ -113,16 +114,22 @@ const EditTaskModal = ({
 
   if (!selectedProject) return null;
 
-  const modalTitle = isFeatureModal 
-    ? (mode === 'create' ? 'Create New Feature' : 'Edit Feature')
-    : (mode === 'create' ? 'Create New Task' : 'Edit Task');
+  const modalTitle = isFeatureModal
+    ? mode === 'create'
+      ? 'Create New Feature'
+      : 'Edit Feature'
+    : mode === 'create'
+      ? 'Create New Task'
+      : 'Edit Task';
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
-            <div className={cn('w-3 h-3 rounded-full', selectedProject.color)} />
+            <div
+              className={cn('w-3 h-3 rounded-full', selectedProject.color)}
+            />
             {modalTitle}
           </DialogTitle>
         </DialogHeader>
@@ -136,7 +143,10 @@ const EditTaskModal = ({
                 <FormItem>
                   <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input placeholder={`Enter ${isFeatureModal ? 'feature' : 'task'} title...`} {...field} />
+                    <Input
+                      placeholder={`Enter ${isFeatureModal ? 'feature' : 'task'} title...`}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -150,10 +160,10 @@ const EditTaskModal = ({
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Textarea 
-                      placeholder={`Enter ${isFeatureModal ? 'feature' : 'task'} description...`} 
+                    <Textarea
+                      placeholder={`Enter ${isFeatureModal ? 'feature' : 'task'} description...`}
                       className="min-h-[80px]"
-                      {...field} 
+                      {...field}
                     />
                   </FormControl>
                   <FormMessage />
@@ -168,7 +178,10 @@ const EditTaskModal = ({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Status</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select status" />
@@ -191,7 +204,10 @@ const EditTaskModal = ({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Priority</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select priority" />
@@ -209,7 +225,12 @@ const EditTaskModal = ({
               />
             </div>
 
-            <div className={cn("grid gap-4", isFeatureModal ? "grid-cols-1" : "grid-cols-2")}>
+            <div
+              className={cn(
+                'grid gap-4',
+                isFeatureModal ? 'grid-cols-1' : 'grid-cols-2'
+              )}
+            >
               {!isFeatureModal && (
                 <FormField
                   control={form.control}
@@ -233,11 +254,13 @@ const EditTaskModal = ({
                   <FormItem>
                     <FormLabel>Estimated Hours</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="number" 
-                        placeholder="Hours..." 
+                      <Input
+                        type="number"
+                        placeholder="Hours..."
                         {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                        onChange={e =>
+                          field.onChange(parseInt(e.target.value) || 0)
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -265,7 +288,9 @@ const EditTaskModal = ({
                   Cancel
                 </Button>
                 <Button type="submit">
-                  {mode === 'create' ? `Create ${isFeatureModal ? 'Feature' : 'Task'}` : 'Save Changes'}
+                  {mode === 'create'
+                    ? `Create ${isFeatureModal ? 'Feature' : 'Task'}`
+                    : 'Save Changes'}
                 </Button>
               </div>
             </DialogFooter>

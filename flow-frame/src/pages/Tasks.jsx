@@ -1,9 +1,4 @@
-// NOTE: This file is a direct refactor from TypeScript to JavaScript.
-// All types, interfaces, and annotations have been removed.
-
-import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Users, Calendar, ArrowRight, Clock } from 'lucide-react';
+import React, { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import SprintBreakdown from '@/components/TaskDropdown/SprintBreakdown';
 import EditTaskModal from '../components/TaskDropdown/EditTaskModal';
@@ -18,20 +13,15 @@ import {
 } from '../data/staticData';
 
 const Tasks = () => {
-
   const [features, setFeatures] = useState(mockFeatures);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFeatureModal, setIsFeatureModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
-  const [expandedFeatures, setExpandedFeatures] = useState(new Set(['1']));
-  const [expandedSprints, setExpandedSprints] = useState(new Set(['sprint-1']));
+  const [expandedFeatures, setExpandedFeatures] = useState(new Set(['T1']));
+  const [expandedSprints, setExpandedSprints] = useState(new Set([1]));
   const [selectedParentFeature, setSelectedParentFeature] = useState(null);
   const [selectedApprovals, setSelectedApprovals] = useState(new Set());
   const { toast } = useToast();
-
-
-
-
 
   const toggleFeatureExpansion = featureId => {
     const updated = new Set(expandedFeatures);
@@ -55,7 +45,7 @@ const Tasks = () => {
     setExpandedSprints(new Set(mockSprints.map(s => s.id)));
   };
 
-  const autoAssignTask = taskId => {
+  const autoAssignTask = () => {
     const dev = mockDevelopers.reduce((a, b) =>
       a.currentWorkload < b.currentWorkload ? a : b
     );
@@ -65,13 +55,13 @@ const Tasks = () => {
     });
   };
 
-  const handleFeatureEdit = (feature) => {
+  const handleFeatureEdit = feature => {
     setSelectedItem(feature);
     setIsFeatureModal(true);
     setIsModalOpen(true);
   };
 
-  const handleTaskEdit = (task) => {
+  const handleTaskEdit = task => {
     setSelectedItem(task);
     setIsFeatureModal(false);
     const parentFeature = features.find(f => f.id === task.parentFeatureId);
@@ -79,67 +69,71 @@ const Tasks = () => {
     setIsModalOpen(true);
   };
 
-  const handleItemSave = (updatedItem) => {
+  const handleItemSave = updatedItem => {
     if (isFeatureModal) {
       const updatedFeature = updatedItem;
-      setFeatures(prevFeatures => 
-        prevFeatures.map(feature => 
+      setFeatures(prevFeatures =>
+        prevFeatures.map(feature =>
           feature.id === updatedFeature.id ? updatedFeature : feature
         )
       );
       toast({
-        title: "Feature updated",
+        title: 'Feature updated',
         description: `Feature "${updatedFeature.title}" has been updated successfully.`,
       });
     } else {
       const updatedTask = updatedItem;
-      setFeatures(prevFeatures => 
-        prevFeatures.map(feature => 
-          feature.tasks ? {
-            ...feature,
-            tasks: feature.tasks.map(task => 
-              task.id === updatedTask.id ? updatedTask : task
-            )
-          } : feature
+      setFeatures(prevFeatures =>
+        prevFeatures.map(feature =>
+          feature.tasks
+            ? {
+                ...feature,
+                tasks: feature.tasks.map(task =>
+                  task.id === updatedTask.id ? updatedTask : task
+                ),
+              }
+            : feature
         )
       );
       toast({
-        title: "Task updated",
+        title: 'Task updated',
         description: `Task "${updatedTask.title}" has been updated successfully.`,
       });
     }
-    
+
     setIsModalOpen(false);
     setSelectedItem(null);
     setSelectedParentFeature(null);
   };
 
-  const handleItemDelete = (itemId) => {
+  const handleItemDelete = itemId => {
     if (isFeatureModal) {
       const featureToDelete = features.find(f => f.id === itemId);
-      setFeatures(prevFeatures => 
+      setFeatures(prevFeatures =>
         prevFeatures.filter(feature => feature.id !== itemId)
       );
       toast({
-        title: "Feature deleted",
+        title: 'Feature deleted',
         description: `Feature "${featureToDelete?.title}" has been deleted.`,
-        variant: "destructive",
+        variant: 'destructive',
       });
     } else {
-      const task = features.flatMap(f => f.tasks || []).find(t => t.id === itemId);
-      setFeatures(prevFeatures => 
+      const task = features
+        .flatMap(f => f.tasks || [])
+        .find(t => t.id === itemId);
+      setFeatures(prevFeatures =>
         prevFeatures.map(feature => ({
           ...feature,
-          tasks: feature.tasks?.filter(task => task.id !== itemId)
+          tasks: feature.tasks?.filter(task => task.id !== itemId),
         }))
       );
       toast({
-        title: "Task deleted",
+        title: 'Task deleted',
         description: `Task "${task?.title}" has been deleted.`,
-        variant: "destructive",
+        variant: 'destructive',
       });
     }
-    
+
     setIsModalOpen(false);
     setSelectedItem(null);
     setSelectedParentFeature(null);
@@ -221,8 +215,6 @@ const Tasks = () => {
     });
     setSelectedApprovals(new Set());
   };
-
-
 
   return (
     <div className="min-h-screen">
