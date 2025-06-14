@@ -1,13 +1,9 @@
 import { configureStore } from '@reduxjs/toolkit';
-import sprintReducer from './slices/sprintSlice';
-import featureReducer from './slices/featureSlice';
-import taskReducer from './slices/taskSlice';
+import projectReducer from './slices/projectSlice'; // this is the unified slice you posted
 
 const store = configureStore({
   reducer: {
-    sprints: sprintReducer,
-    features: featureReducer,
-    tasks: taskReducer,
+    project: projectReducer, // everything under project.data
   },
 });
 
