@@ -14,11 +14,10 @@ const router = express.Router();
 router.post(
   '/dummy',
   asyncHandler(async (req, res) => {
-    // 1️⃣ Create the sprint
     const sprint = await Sprint.create({
       title: 'Dummy Sprint',
       description: 'This is a generated dummy sprint.',
-      featureIds: [], // will fill shortly
+      featureIds: [],
     });
 
     const feature = await Feature.create({
@@ -26,7 +25,7 @@ router.post(
       description: 'Generated dummy feature.',
       priority: 'medium',
       sprintId: sprint._id,
-      taskIds: [], // will fill next
+      taskIds: [],
     });
 
     sprint.featureIds.push(feature._id);
