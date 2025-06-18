@@ -190,20 +190,20 @@ router.post(
 );
 
 router.get(
-    '/:projectId',
-    asyncHandler(async (req, res) => {
-        const { projectId } = req.params;
-        const project = await Project.findById(projectId)
-            .populate('sprintIds')
-            .populate('featureIds')
-            .populate('taskIds');
+  '/:projectId',
+  asyncHandler(async (req, res) => {
+    const { projectId } = req.params;
+    const project = await Project.findById(projectId)
+      .populate('sprintIds')
+      .populate('featureIds')
+      .populate('taskIds');
 
-        if (!project) {
-            return res.status(404).json({ message: 'Project not found' });
-        }
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
 
-        res.status(200).json(project);
-    })
+    res.status(200).json(project);
+  })
 );
 
 /**
@@ -229,7 +229,6 @@ router.patch(
       if (!project) throw { status: 404, message: 'Project not found' };
 
       if (typeof name === 'string' && name.trim()) project.name = name.trim();
-
 
       const upsertSprint = async sprintData => {
         // CREATE
@@ -348,10 +347,6 @@ router.patch(
       let newTaskIds = project.taskIds.slice();
 
       if (sprints) {
-        newSprintIds = [];
-        newFeatureIds = [];
-        newTaskIds = [];
-
         for (const s of sprints) {
           if (!s.title?.trim() && !s._id)
             throw { status: 400, message: 'Each sprint needs a title' };
@@ -399,9 +394,9 @@ router.patch(
         }
       }
 
-      project.sprintIds = newSprintIds;
-      project.featureIds = newFeatureIds;
-      project.taskIds = newTaskIds;
+      project.sprintIds = [...new Set(newSprintIds)];
+      project.featureIds = [...new Set(newFeatureIds)];
+      project.taskIds = [...new Set(newTaskIds)];
       await project.save({ session });
 
       await session.commitTransaction();
