@@ -13,10 +13,10 @@ export const fetchProjectData = createAsyncThunk('project/fetchData', async () =
 
 });
 
-export const updateProjectData = createAsyncThunk('project/updateData', async (data) => {
-  await axios.post(`${BASE_URL}/api/project/update`, data);
-  return data;
-});
+// export const updateProjectData = createAsyncThunk('project/updateData', async (data) => {
+//   await axios.post(`${BASE_URL}/api/project/update`, data);
+//   return data;
+// });
 
 export const createFeature = createAsyncThunk('features/create', async (featureData) => {
   await axios.post(`${BASE_URL}/api/features`, featureData);
@@ -82,11 +82,11 @@ const projectSlice = createSlice({
 
 
       })
-      .addCase(updateProjectData.fulfilled, (state, action) => {
-        state.data.sprints = action.payload.sprints;
-        state.data.features = action.payload.features;
-        state.data.tasks = action.payload.tasks;
-      })
+      // .addCase(updateProjectData.fulfilled, (state, action) => {
+      //   state.data.sprints = action.payload.sprints;
+      //   state.data.features = action.payload.features;
+      //   state.data.tasks = action.payload.tasks;
+      // })
 
       // ----- CREATE FEATURE -----
       .addCase(createFeature.fulfilled, (state, action) => {
