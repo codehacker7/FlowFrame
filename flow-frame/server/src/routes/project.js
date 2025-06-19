@@ -8,10 +8,6 @@ const Task = require('../models/Task');
 
 const router = express.Router();
 
-/**
- * POST /api/project
- * batch update project
- */
 router.post(
   '/',
   asyncHandler(async (req, res) => {
@@ -25,29 +21,20 @@ router.post(
     session.startTransaction();
 
     try {
-      const existing = await Project.findOne({}).session(session);
+      let project = await Project.findOne({}).session(session);
 
-      if (existing) {
-        await Task.deleteMany({ _id: { $in: existing.taskIds } }, { session });
-        await Feature.deleteMany(
-          { _id: { $in: existing.featureIds } },
+      if (!project) {
+        [project] = await Project.create(
+          [{ name: name.trim(), sprintIds: [], featureIds: [], taskIds: [] }],
           { session }
         );
-        await Sprint.deleteMany(
-          { _id: { $in: existing.sprintIds } },
-          { session }
-        );
-        await Project.deleteOne({ _id: existing._id }, { session });
+      } else if (project.name !== name.trim()) {
+        project.name = name.trim();
       }
 
-      const [project] = await Project.create(
-        [{ name: name.trim(), sprintIds: [], featureIds: [], taskIds: [] }],
-        { session }
-      );
-
-      const sprintIds = [];
-      const featureIds = [];
-      const taskIds = [];
+      const sprintIdsAdd = [];
+      const featureIdsAdd = [];
+      const taskIdsAdd = [];
 
       for (const sprintData of sprints) {
         const {
@@ -68,7 +55,7 @@ router.post(
           ],
           { session }
         );
-        sprintIds.push(sprint._id);
+        sprintIdsAdd.push(sprint._id);
 
         for (const featureData of features) {
           const {
@@ -92,7 +79,7 @@ router.post(
             ],
             { session }
           );
-          featureIds.push(feature._id);
+          featureIdsAdd.push(feature._id);
 
           for (const taskData of tasks) {
             const {
@@ -119,7 +106,7 @@ router.post(
               ],
               { session }
             );
-            taskIds.push(task._id);
+            taskIdsAdd.push(task._id);
             feature.taskIds.push(task._id);
           }
 
@@ -138,11 +125,10 @@ router.post(
         );
       }
 
-      await Project.findByIdAndUpdate(
-        project._id,
-        { $set: { sprintIds, featureIds, taskIds } },
-        { session }
-      );
+      project.sprintIds.push(...sprintIdsAdd);
+      project.featureIds.push(...featureIdsAdd);
+      project.taskIds.push(...taskIdsAdd);
+      await project.save({ session });
 
       await session.commitTransaction();
       session.endSession();
@@ -163,7 +149,6 @@ router.post(
     }
   })
 );
-
 
 /**
  * GET /api/project
