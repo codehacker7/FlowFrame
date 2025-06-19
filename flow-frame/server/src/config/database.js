@@ -3,7 +3,7 @@ require('dotenv').config();
 
 module.exports = async function connectDB() {
   const uri = (process.env.MONGODB_URI || '').trim();
-  console.log('Attempting to connect with:', uri); // <-- add this line
+  console.log('Attempting to connect with:', uri);
   if (!uri) {
     console.error('MONGODB_URI is missing');
     process.exit(1);
