@@ -1,4 +1,3 @@
-// routes/project.js
 const express = require('express');
 const asyncHandler = require('express-async-handler');
 const mongoose = require('mongoose');
@@ -9,61 +8,33 @@ const Task = require('../models/Task');
 
 const router = express.Router();
 
-/**
- * POST /api/project
- * Body JSON:
- * {
- *   name: "string",        // required
- *   sprints: [             // optional array of sprint objects
- *     {
- *       title: "string",         // required
- *       description?: "string",
- *       features?: [
- *         {
- *           title: "string",         // required
- *           description?: "string",
- *           priority?: "low|medium|high",
- *           tasks?: [
- *             {
- *               title: "string",        // required
- *               description?: "string",
- *               estimatedHours?: number,
- *               assignee?: string|null,
- *               priority?: "low|medium|high"
- *             },
- *             …
- *           ]
- *         },
- *         …
- *       ]
- *     },
- *     …
- *   ]
- * }
- */
 router.post(
   '/',
   asyncHandler(async (req, res) => {
     const { name, sprints = [] } = req.body;
-    if (!name?.trim()) {
+    if (!name?.trim())
       return res.status(400).json({ message: 'Project name is required' });
-    }
-    if (!Array.isArray(sprints)) {
+    if (!Array.isArray(sprints))
       return res.status(400).json({ message: 'sprints must be an array' });
-    }
 
     const session = await mongoose.startSession();
     session.startTransaction();
 
     try {
-      const [project] = await Project.create(
-        [{ name: name.trim(), sprintIds: [], featureIds: [], taskIds: [] }],
-        { session }
-      );
+      let project = await Project.findOne({}).session(session);
 
-      const sprintIds = [];
-      const featureIds = [];
-      const taskIds = [];
+      if (!project) {
+        [project] = await Project.create(
+          [{ name: name.trim(), sprintIds: [], featureIds: [], taskIds: [] }],
+          { session }
+        );
+      } else if (project.name !== name.trim()) {
+        project.name = name.trim();
+      }
+
+      const sprintIdsAdd = [];
+      const featureIdsAdd = [];
+      const taskIdsAdd = [];
 
       for (const sprintData of sprints) {
         const {
@@ -74,7 +45,6 @@ router.post(
         if (!sprintTitle?.trim())
           throw { status: 400, message: 'Each sprint needs a title' };
 
-        // create sprint
         const [sprint] = await Sprint.create(
           [
             {
@@ -85,7 +55,7 @@ router.post(
           ],
           { session }
         );
-        sprintIds.push(sprint._id);
+        sprintIdsAdd.push(sprint._id);
 
         for (const featureData of features) {
           const {
@@ -97,7 +67,6 @@ router.post(
           if (!featureTitle?.trim())
             throw { status: 400, message: 'Each feature needs a title' };
 
-          // create feature
           const [feature] = await Feature.create(
             [
               {
@@ -110,7 +79,7 @@ router.post(
             ],
             { session }
           );
-          featureIds.push(feature._id);
+          featureIdsAdd.push(feature._id);
 
           for (const taskData of tasks) {
             const {
@@ -123,7 +92,6 @@ router.post(
             if (!taskTitle?.trim())
               throw { status: 400, message: 'Each task needs a title' };
 
-            // create task
             const [task] = await Task.create(
               [
                 {
@@ -138,20 +106,15 @@ router.post(
               ],
               { session }
             );
-            taskIds.push(task._id);
-
-            // keep feature.taskIds in sync
+            taskIdsAdd.push(task._id);
             feature.taskIds.push(task._id);
           }
 
-          // save updated feature.taskIds
           await Feature.findByIdAndUpdate(
             feature._id,
             { $set: { taskIds: feature.taskIds } },
             { session }
           );
-
-          // keep sprint.featureIds in sync
           sprint.featureIds.push(feature._id);
         }
 
@@ -162,16 +125,14 @@ router.post(
         );
       }
 
-      await Project.findByIdAndUpdate(
-        project._id,
-        { $set: { sprintIds, featureIds, taskIds } },
-        { session }
-      );
+      project.sprintIds.push(...sprintIdsAdd);
+      project.featureIds.push(...featureIdsAdd);
+      project.taskIds.push(...taskIdsAdd);
+      await project.save({ session });
 
       await session.commitTransaction();
       session.endSession();
 
-      // return the fully populated project
       const fullProject = await Project.findById(project._id)
         .populate('sprintIds')
         .populate('featureIds')
@@ -189,21 +150,27 @@ router.post(
   })
 );
 
+/**
+ * GET /api/project
+ * Returns the singleton project, if it exists.
+ */
 router.get(
-    '/:projectId',
-    asyncHandler(async (req, res) => {
-        const { projectId } = req.params;
-        const project = await Project.findById(projectId)
-            .populate('sprintIds')
-            .populate('featureIds')
-            .populate('taskIds');
+  '/',
+  asyncHandler(async (_req, res) => {
+    const project = await Project.findOne({})
+      .populate('sprintIds')
+      .populate('featureIds')
+      .populate('taskIds');
 
-        if (!project) {
-            return res.status(404).json({ message: 'Project not found' });
-        }
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
 
-        res.status(200).json(project);
-    })
+    res.status(200).json(project);
+  })
 );
 
 module.exports = router;
