@@ -9,47 +9,57 @@ const router = express.Router();
 
 /**
  * GET /api/epics/dummy
- * Returns a dummy epic (sprint ➜ feature ➜ 3 tasks) without persisting anything.
+ * Returns dummy sprints, features and tasks.
  */
 router.get('/dummy', (req, res) => {
-  // Create dummy sprint
-  const sprint = new Sprint({
-    _id: new mongoose.Types.ObjectId(),
-    title: 'Dummy Sprint',
-    description: 'This is a generated dummy sprint.',
-    featureIds: [],
+  const sprints = Array.from(
+    { length: 3 },
+    (_, si) =>
+      new Sprint({
+        _id: new mongoose.Types.ObjectId(),
+        title: `Dummy Sprint ${si + 1}`,
+        description: 'Generated dummy sprint.',
+        featureIds: [],
+      })
+  );
+
+  const features = sprints.flatMap((sprint, si) => {
+    return Array.from({ length: 2 }, (_, fi) => {
+      const feature = new Feature({
+        _id: new mongoose.Types.ObjectId(),
+        title: `Dummy Feature ${si * 2 + fi + 1}`,
+        description: 'Generated dummy feature.',
+        priority: 'medium',
+        sprintId: sprint._id,
+        taskIds: [],
+      });
+      sprint.featureIds.push(feature._id);
+      return feature;
+    });
   });
 
-  // Create dummy feature linked to sprint
-  const feature = new Feature({
-    _id: new mongoose.Types.ObjectId(),
-    title: 'Dummy Feature',
-    description: 'Generated dummy feature.',
-    priority: 'medium',
-    sprintId: sprint._id,
-    taskIds: [],
-  });
+  const tasks = Array.from({ length: 5 }, (_, ti) => {
+    const feature = features[ti % features.length];
+    const sprint = sprints.find(
+      s => String(s._id) === String(feature.sprintId)
+    );
 
-  // Generate three dummy tasks linked to the feature & sprint
-  const tasks = Array.from({ length: 3 }).map((_, i) => {
-    return new Task({
+    const task = new Task({
       _id: new mongoose.Types.ObjectId(),
-      title: `Dummy Task ${i + 1}`,
-      description: 'This is a generated dummy task.',
-      estimatedHours: i + 1, // 1, 2, 3 hours
+      title: `Dummy Task ${ti + 1}`,
+      description: 'Generated dummy task.',
+      estimatedHours: (ti % 3) + 1, // 1 – 3 hrs
       assignee: null,
       priority: 'low',
       featureId: feature._id,
       sprintId: sprint._id,
     });
+
+    feature.taskIds.push(task._id);
+    return task;
   });
 
-  // Wire up ID references
-  feature.taskIds = tasks.map(t => t._id);
-  sprint.featureIds.push(feature._id);
-
-  // Return everything to the caller
-  res.json({ sprint, feature, tasks });
+  res.json({ sprints, features, tasks });
 });
 
 module.exports = router;
