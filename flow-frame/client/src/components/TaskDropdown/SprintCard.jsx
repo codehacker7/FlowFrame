@@ -5,13 +5,12 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+} from '@/components/ui/collapsible';
 import TasksFeatureCard from './FeatureCard';
+import { useSelector } from 'react-redux';
 
 const SprintCard = ({
-  sprint,
-  features,
-  sprintFeatures,
+  sprintId,
   expandedSprints,
   expandedFeatures,
   selectedApprovals,
@@ -23,54 +22,59 @@ const SprintCard = ({
   onAutoAssignTask,
   getTicketNumber,
   getPriorityColor,
-
 }) => {
-  // const totalHours = sprintFeatures.reduce((acc, feature) =>
-  //   acc +
-  //   feature.estimatedHours +
-  //   (feature.tasks?.reduce((taskAcc, task) =>
-  //     taskAcc + (task.estimatedHours || 0), 0) || 0), 0
-  // );
+  const sprint = useSelector(state => state.aiEpic.data.sprints[sprintId]);
+  const features = useSelector(state => state.aiEpic.data.features);
 
-  const totalHours =2;
+  console.log("Sprint",sprint)
+  const sprintFeatures = sprint.featureIds.map(
+    featureId => features[featureId]
+  );
 
   return (
     <Collapsible
       open={expandedSprints.has(sprint.id)}
       onOpenChange={() => onToggleSprintExpansion(sprint.id)}
     >
-      <div className="rounded-xl border border-border"
-           style={{
-             backgroundColor: 'var(--color-surface)',
-             borderColor: 'var(--color-border)',
-           }}>
-            
+      <div
+        className="rounded-xl border border-border"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+        }}
+      >
         <CollapsibleTrigger asChild>
           <div className="p-6 cursor-pointer hover:bg-gray-50/50 transition-colors border-b border-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                {expandedSprints.has(sprint.id) ?
-                  <ChevronDown size={20} /> :
+                {expandedSprints.has(sprint.id) ? (
+                  <ChevronDown size={20} />
+                ) : (
                   <ChevronRight size={20} />
-                }
+                )}
                 <div>
-                  <h3 className="text-lg font-semibold mb-1" style={{ color: 'var(--color-text)' }}>
+                  <h3
+                    className="text-lg font-semibold mb-1"
+                    style={{ color: 'var(--color-text)' }}
+                  >
                     {sprint.title}
                   </h3>
-                  <div className="flex items-center gap-4 text-sm" style={{ color: 'var(--color-textSecondary)' }}>
+                  <div
+                    className="flex items-center gap-4 text-sm"
+                    style={{ color: 'var(--color-textSecondary)' }}
+                  >
                     <span>
-                      {new Date(sprint.startDate).toLocaleDateString()} - {new Date(sprint.endDate).toLocaleDateString()}
-                    </span>
-                   
-                    <span className="flex items-center gap-1">
-                      <Clock size={12} />
-                      {totalHours}h total
+                      {new Date(sprint.startDate).toLocaleDateString()} -{' '}
+                      {new Date(sprint.endDate).toLocaleDateString()}
                     </span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
+                <span
+                  className="text-sm font-medium"
+                  style={{ color: 'var(--color-text)' }}
+                >
                   {sprintFeatures.length} features
                 </span>
                 <div className="w-3 h-3 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full"></div>
@@ -79,14 +83,13 @@ const SprintCard = ({
           </div>
         </CollapsibleTrigger>
 
-
         <CollapsibleContent>
           <div className="p-6 pt-0 space-y-4">
-            {sprintFeatures.map((feature) => (
+            {sprintFeatures.map(feature => (
               <TasksFeatureCard
                 key={feature.id}
-                sprintId={sprint.id}
-                feature={feature}
+                sprintId={sprintId}
+                featureId={feature.id}
                 expandedFeatures={expandedFeatures}
                 selectedApprovals={selectedApprovals}
                 onToggleExpansion={onToggleFeatureExpansion}

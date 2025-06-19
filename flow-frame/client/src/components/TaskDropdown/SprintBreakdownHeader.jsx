@@ -1,6 +1,6 @@
 import React from 'react';
-import { ListEnd, ListCollapse } from 'lucide-react';
-import { Button } from "@/components/ui/button";
+import { ListEnd, ListCollapse, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const SprintBreakdownHeader = ({
   selectedApprovals,
@@ -12,7 +12,10 @@ const SprintBreakdownHeader = ({
   return (
     <div className="mb-6 flex items-center justify-between">
       <div className="flex items-center gap-3">
-        <h2 className="text-xl font-semibold" style={{ color: 'var(--color-text)' }}>
+        <h2
+          className="text-xl font-semibold"
+          style={{ color: 'var(--color-text)' }}
+        >
           Sprint Breakdown
         </h2>
         <div className="flex items-center gap-2">
@@ -38,6 +41,14 @@ const SprintBreakdownHeader = ({
       </div>
 
       <div className="flex items-center gap-3">
+        <Button
+          variant="outline"
+          onClick={() => {}}
+          className="flex items-center gap-2"
+        >
+          <Plus size={16} />
+          Create New Task
+        </Button>
         <Button
           variant="outline"
           onClick={onApproveSelected}

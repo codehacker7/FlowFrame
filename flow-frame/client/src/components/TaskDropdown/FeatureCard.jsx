@@ -10,10 +10,11 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import TaskCard from './TaskCard';
 import { mockProjectData } from '@/data/staticData';
+import { useSelector } from 'react-redux';
 
 const FeatureCard = ({
   sprintId,
-  feature,
+  featureId,
   expandedFeatures,
   selectedApprovals,
   onToggleExpansion,
@@ -24,6 +25,25 @@ const FeatureCard = ({
   getTicketNumber,
   getPriorityColor,
 }) => {
+  const feature = useSelector(state => state.aiEpic.data.features[featureId]);
+  const tasks = useSelector(state => state.aiEpic.data.tasks);
+  console.log(
+    'Tasks',
+    feature.title,
+    feature.taskIds
+      .map(taskId => tasks[taskId])
+      .filter(task => task.sprintId === sprintId)
+  );
+  const currentFeatureSprintTasks = feature.taskIds
+    .map(taskId => tasks[taskId])
+    .filter(task => task.sprintId === sprintId);
+
+  let estimatedFeatureHours = 0;
+
+  currentFeatureSprintTasks.forEach(task => {
+    estimatedFeatureHours += task.estimatedHours;
+  });
+
   return (
     <div className="space-y-3">
       <div
@@ -90,7 +110,7 @@ const FeatureCard = ({
                   <span className="flex items-center gap-1 text-sm">
                     <Clock size={14} />
                     <span style={{ color: 'var(--color-text)' }}>
-                      {feature.estimatedHours}h estimated
+                      {estimatedFeatureHours}h estimated
                     </span>
                   </span>
                   {feature.assignee && (
@@ -124,10 +144,6 @@ const FeatureCard = ({
                 >
                   <Edit3 size={16} style={{ color: 'var(--color-primary)' }} />
                 </button>
-
-                <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                  <MoreHorizontal size={16} />
-                </button>
               </div>
             </div>
           </div>
@@ -136,20 +152,17 @@ const FeatureCard = ({
 
       {expandedFeatures.has(feature.id) && feature.taskIds && (
         <div className="ml-12 space-y-3">
-          {feature.taskIds
-            .map(taskId => mockProjectData.tasks[taskId])
-            .filter(task => task.sprintId === sprintId)
-            .map(task => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                selectedApprovals={selectedApprovals}
-                onApprovalChange={onApprovalChange}
-                onTaskEdit={onTaskEdit}
-                onAutoAssignTask={onAutoAssignTask}
-                getTicketNumber={getTicketNumber}
-              />
-            ))}
+          {currentFeatureSprintTasks.map(task => (
+            <TaskCard
+              key={task.id}
+              taskId={task.id}
+              selectedApprovals={selectedApprovals}
+              onApprovalChange={onApprovalChange}
+              onTaskEdit={onTaskEdit}
+              onAutoAssignTask={onAutoAssignTask}
+              getTicketNumber={getTicketNumber}
+            />
+          ))}
         </div>
       )}
     </div>

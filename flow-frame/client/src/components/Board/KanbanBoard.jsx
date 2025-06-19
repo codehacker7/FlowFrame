@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import TaskCardBoard from './TaskCardBoard';
-import TaskModal from '../TaskModal';
+import TaskModal from '../TaskDropdown/EditTaskModal';
 
 const KanbanBoard = ({ tasks, onTaskUpdate, onTaskCreate, onTaskDelete }) => {
   const [draggedTask, setDraggedTask] = useState(null);

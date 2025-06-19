@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect} from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -33,7 +33,6 @@ import { cn } from '@/lib/utils';
 const itemSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
-  status: z.enum(['todo', 'in-progress', 'done']),
   priority: z.enum(['low', 'medium', 'high']),
   assignee: z.string().optional(),
   estimatedHours: z.number().optional(),
@@ -47,21 +46,24 @@ const EditTaskModal = ({
   mode,
   onSave,
   onDelete,
-  defaultStatus = 'todo',
   selectedProject,
-  parentFeature,
 }) => {
   const form = useForm({
     resolver: zodResolver(itemSchema),
-    defaultValues: {
-      title: item?.title || '',
-      description: item?.description || '',
-      status: item?.status || defaultStatus,
-      priority: item?.priority || 'medium',
-      assignee: item?.assignee || '',
-      estimatedHours: item?.estimatedHours || 0,
-    },
+   
   });
+
+  useEffect(() => {
+  if (item) {
+    form.reset({
+      title: item.title || '',
+      description: item.description || '',
+      priority: item.priority || 'medium',
+      assignee: item.assignee || '',
+      estimatedHours: item.estimatedHours || 0,
+    });
+  }
+}, [item, form]);
 
   const onSubmit = data => {
     if (!selectedProject) return;
@@ -89,7 +91,6 @@ const EditTaskModal = ({
         assignee: data.assignee || undefined,
         estimatedHours: data.estimatedHours,
         projectId: selectedProject.id,
-        parentFeatureId: parentFeature?.id,
         isApproved: item?.isApproved || false,
         createdAt: item?.createdAt || new Date(),
       };
@@ -174,30 +175,24 @@ const EditTaskModal = ({
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="status"
+                name="estimatedHours"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Status</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="todo">To Do</SelectItem>
-                        <SelectItem value="in-progress">In Progress</SelectItem>
-                        <SelectItem value="done">Done</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Estimated Hours</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="Hours..."
+                        {...field}
+                        onChange={e =>
+                          field.onChange(parseInt(e.target.value) || 0)
+                        }
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="priority"
@@ -225,12 +220,7 @@ const EditTaskModal = ({
               />
             </div>
 
-            <div
-              className={cn(
-                'grid gap-4',
-                isFeatureModal ? 'grid-cols-1' : 'grid-cols-2'
-              )}
-            >
+            <div className={cn('grid gap-4', 'grid-cols-1')}>
               {!isFeatureModal && (
                 <FormField
                   control={form.control}
@@ -246,27 +236,6 @@ const EditTaskModal = ({
                   )}
                 />
               )}
-
-              <FormField
-                control={form.control}
-                name="estimatedHours"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Estimated Hours</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        placeholder="Hours..."
-                        {...field}
-                        onChange={e =>
-                          field.onChange(parseInt(e.target.value) || 0)
-                        }
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
 
             <DialogFooter className="flex justify-between">
@@ -279,7 +248,7 @@ const EditTaskModal = ({
                     onClick={handleDelete}
                   >
                     <Trash2 size={16} className="mr-2" />
-                    Delete
+                    {`Delete ${isFeatureModal ? 'Feature' : 'Task'}`}
                   </Button>
                 )}
               </div>

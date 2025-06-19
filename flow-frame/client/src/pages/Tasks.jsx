@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import SprintBreakdown from '@/components/TaskDropdown/SprintBreakdown';
 import EditTaskModal from '../components/TaskDropdown/EditTaskModal';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   mockDevelopers,
   getPriorityColor,
@@ -12,9 +13,13 @@ import {
 const Tasks = () => {
   const [generatedProjectData, setGeneratedProjectData] =
     useState(mockProjectData);
-  const [sprints, setSprints] = useState(generatedProjectData.sprints);
-  const [features, setFeatures] = useState(generatedProjectData.features);
-  const [tasks, setTasks] = useState(generatedProjectData.sprints);
+
+  // const dispatch = useDispatch();
+  const {sprints, features, tasks} = useSelector(state => state.aiEpic.data);
+
+  const [sprints2, setSprints] = useState(generatedProjectData.sprints);
+  const [features2, setFeatures] = useState(generatedProjectData.features);
+  const [tasks2, setTasks] = useState(generatedProjectData.sprints);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFeatureModal, setIsFeatureModal] = useState(false);
@@ -22,7 +27,9 @@ const Tasks = () => {
   const [expandedFeatures, setExpandedFeatures] = useState(
     new Set(Object.keys(features))
   );
-  const [expandedSprints, setExpandedSprints] = useState( new Set(Object.keys(sprints)));
+  const [expandedSprints, setExpandedSprints] = useState(
+    new Set(Object.keys(sprints))
+  );
   const [selectedParentFeature, setSelectedParentFeature] = useState(null);
   const [selectedApprovals, setSelectedApprovals] = useState(new Set());
   const { toast } = useToast();
@@ -32,16 +39,6 @@ const Tasks = () => {
     updated.has(featureId) ? updated.delete(featureId) : updated.add(featureId);
     setExpandedFeatures(updated);
   };
-
-  useEffect(() => {
-    if (generatedProjectData) {
-      setSprints(generatedProjectData.sprints);
-      setFeatures(generatedProjectData.features);
-      setTasks(generatedProjectData.tasks);
-    }
-  }, [generatedProjectData]);
-
-
 
   const toggleSprintExpansion = sprintId => {
     console.log(sprintId);
@@ -79,17 +76,16 @@ const Tasks = () => {
   const handleTaskEdit = task => {
     setSelectedItem(task);
     setIsFeatureModal(false);
-    const parentFeature = features[task.featureId];
-    setSelectedParentFeature(parentFeature || null);
     setIsModalOpen(true);
   };
 
-  const handleItemSave = (updatedId, updatedItem) => {
+  const handleItemSave = (updateItemId, updatedItem) => {
     if (isFeatureModal) {
       const updatedFeature = updatedItem;
       setFeatures(prevFeatures => {
-        return { ...prevFeatures, updatedItemId: { ...updatedItem } };
+        return { ...prevFeatures, [updateItemId]: { ...updatedItem } };
       });
+      // dispatch(updateFeature(updateItemId, updatedItem))
       toast({
         title: 'Feature updated',
         description: `Feature "${updatedFeature.title}" has been updated successfully.`,
@@ -99,6 +95,8 @@ const Tasks = () => {
       setTasks(prevFeatures => {
         return { ...prevFeatures, updatedItemId: { ...updatedItem } };
       });
+
+      // dispatch(updateTask(updateItemId, updatedItem))
       toast({
         title: 'Task updated',
         description: `Task "${updatedTask.title}" has been updated successfully.`,
@@ -157,16 +155,21 @@ const Tasks = () => {
       newSelected.add(id);
       if (feature) feature.taskIds?.forEach(taskId => newSelected.add(taskId));
     } else {
-     
       newSelected.delete(id);
-      if (feature) feature.taskIds?.forEach(taskId => newSelected.delete(taskId));
+      if (feature)
+        feature.taskIds?.forEach(taskId => newSelected.delete(taskId));
     }
     setSelectedApprovals(newSelected);
   };
 
   const handleApproveAll = () => {
-    const allIds = Object.keys(features);
-    setSelectedApprovals(new Set(allIds));
+    const newSelected = new Set(selectedApprovals);
+    Object.keys(features).forEach(id => newSelected.add(id));
+
+    Object.values(features).forEach(feature =>
+      feature.taskIds?.forEach(taskId => newSelected.add(taskId))
+    );
+    setSelectedApprovals(newSelected);
 
     toast({
       title: 'All features approved',
@@ -210,9 +213,6 @@ const Tasks = () => {
         {sprints && features && tasks && (
           <>
             <SprintBreakdown
-              sprints={sprints}
-              features={features}
-              tasks={tasks}
               expandedSprints={expandedSprints}
               expandedFeatures={expandedFeatures}
               selectedApprovals={selectedApprovals}
@@ -230,7 +230,7 @@ const Tasks = () => {
               getPriorityColor={getPriorityColor}
             />
 
-            <EditTaskModal
+            {/* <EditTaskModal
               isOpen={isModalOpen}
               item={selectedItem}
               isFeatureModal={isFeatureModal}
@@ -248,7 +248,7 @@ const Tasks = () => {
                 color: 'bg-blue-500',
               }}
               parentFeature={selectedParentFeature}
-            />
+            /> */}
           </>
         )}
       </div>

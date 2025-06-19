@@ -1,14 +1,20 @@
 import React, { useState } from 'react';
 import { Zap, Lightbulb, Users, BarChart } from 'lucide-react';
 import EpicInputForm from '../components/Epic/EpicInputForm';
+import { useDispatch } from 'react-redux';
+import { fetchAIEpic } from '@/redux/slices/aiEpicSlice';
+import { useNavigate } from 'react-router-dom';
 
 const Home = () => {
   const [showSuccess, setShowSuccess] = useState(false);
+  const navigate = useNavigate();
+  const dispatch = useDispatch()
 
-  const handleTasksGenerated = () => {
+  const handleTasksGenerated = async () => {
     setShowSuccess(true);
-    // Hide success message after 3 seconds
     setTimeout(() => setShowSuccess(false), 3000);
+    await dispatch(fetchAIEpic()).unwrap();
+    navigate('/tasks'); 
   };
 
   const features = [

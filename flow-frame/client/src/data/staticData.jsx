@@ -163,12 +163,16 @@ export const mockProjectData = {
       title: 'Sprint 1',
       description: 'Authentication and onboarding',
       featureIds: ['F1', 'F2'],
+      startDate: '2025-05-15',
+      endDate: '2025-05-30',
     },
     2: {
       id: '2',
       title: 'Sprint 2',
       description: 'User dashboard and analytics',
       featureIds: ['F3', 'F4'],
+      startDate: '2025-05-30',
+      endDate: '2025-06-15',
     },
   },
   features: {
@@ -275,7 +279,6 @@ export const mockProjectData = {
   },
 };
 
-
 export const mockDevelopers = [
   {
     id: '1',
@@ -327,21 +330,6 @@ export const mockDevelopers = [
   },
 ];
 
-export const getFeaturesBySprint = sprintId =>
-  mockFeatures.filter(f => f.sprintId === sprintId);
-
-export const getSprintStatusColor = status => {
-  switch (status) {
-    case 'active':
-      return 'bg-blue-100 text-blue-800';
-    case 'completed':
-      return 'bg-green-100 text-green-800';
-    case 'planning':
-      return 'bg-purple-100 text-purple-800';
-    default:
-      return 'bg-gray-100 text-gray-800';
-  }
-};
 
 export const getPriorityColor = priority => {
   switch (priority) {
