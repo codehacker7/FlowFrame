@@ -6,21 +6,24 @@ const BASE_URL = 'http://localhost:8000';
 
 // =================== THUNKS ===================
 
-export const fetchProjectData = createAsyncThunk('project/fetchData', async () => {
-  const projectId = '68521d03856bd21cdfe21511'; // got the ID from MongoCompass
-  const res = await axios.get(`${BASE_URL}/api/project/${projectId}`);
-  return res.data;
 
+export const fetchProjectData = createAsyncThunk(
+  'project/fetchData', async () => {
+    const res = await axios.get(`${BASE_URL}/api/project`);
+    return  res.data ; 
+  }
+);
+
+export const createProject = createAsyncThunk('project/create', async (projectData) => {
+  const res = await axios.post(`${BASE_URL}/api/project`, projectData);
+  return res.data; 
 });
 
-// export const updateProjectData = createAsyncThunk('project/updateData', async (data) => {
-//   await axios.post(`${BASE_URL}/api/project/update`, data);
-//   return data;
-// });
+
 
 export const createFeature = createAsyncThunk('features/create', async (featureData) => {
-  await axios.post(`${BASE_URL}/api/features`, featureData);
-  return featureData;
+  const res = await axios.post(`${BASE_URL}/api/features`, featureData);
+  return res.data;
 });
 
 export const createTask = createAsyncThunk('tasks/create', async (taskData) => {
@@ -44,7 +47,7 @@ export const deleteTask = createAsyncThunk('tasks/delete', async (taskId) => {
 const projectSlice = createSlice({
   name: 'project',
   initialState: {
-    data: {
+  project: {
       sprints: {},
       features: {},
       tasks: {},
@@ -54,58 +57,56 @@ const projectSlice = createSlice({
   extraReducers: (builder) => {
     builder
 
-      // ----- PROJECT FETCH/UPDATE -----
+      //----- FETCH PROJECT -----
       .addCase(fetchProjectData.fulfilled, (state, action) => {
-        // state.data.sprints = action.payload.sprints;
-        // state.data.features = action.payload.features;
-        // state.data.tasks = action.payload.tasks;
-          const project = action.payload;
-
-          state.data.sprints = {};
-          state.data.features = {};
-          state.data.tasks = {};
-
-          for (const sprint of project.sprintIds) {
-            state.data.sprints[sprint._id] = sprint;
-          }
-
-          for (const feature of project.featureIds) {
-            state.data.features[feature._id] = feature;
-          }
-
-          for (const task of project.taskIds) {
-            state.data.tasks[task._id] = task;
-          }
-
-          console.log("state is: ",state);
-
-
-
+        const raw = action.payload;
+        console.log("raw is ", raw)
+    
+        state.project = {
+        _id: raw._id,
+        name: raw.name,
+        sprints: Object.fromEntries((raw.sprintIds || []).map(s => [s._id, s])),
+        features: Object.fromEntries((raw.featureIds || []).map(f => [f._id, f])),
+        tasks: Object.fromEntries((raw.taskIds || []).map(t => [t._id, t])),
+      };
       })
-      // .addCase(updateProjectData.fulfilled, (state, action) => {
-      //   state.data.sprints = action.payload.sprints;
-      //   state.data.features = action.payload.features;
-      //   state.data.tasks = action.payload.tasks;
-      // })
+      // ----- CREATE PROJECT -----
+    .addCase(createProject.fulfilled, (state, action) => {
+        const raw = action.payload;
+        console.log("raw is, ", raw);
+      
+        state.project = {
+        _id: raw._id,
+        name: raw.name,
+        sprints: Object.fromEntries((raw.sprintIds || []).map(s => [s._id, s])),
+        features: Object.fromEntries((raw.featureIds || []).map(f => [f._id, f])),
+        tasks: Object.fromEntries((raw.taskIds || []).map(t => [t._id, t])),
+      };
+      })
+
 
       // ----- CREATE FEATURE -----
       .addCase(createFeature.fulfilled, (state, action) => {
           const feature = action.payload;
-         state.data.features[feature.id] = feature;
+          if (!state.project.features) {
+          state.project.features = {};
+        }
+         state.project.features[feature._id] = feature;
       })
 
       // ----- CREATE TASK -----
       .addCase(createTask.fulfilled, (state, action) => {
-             const task = action.payload;
-          const { _id, featureId } = task;
+            const task = action.payload;
+            const { _id, featureId } = task;
+           console.log("id is ",_id)
+        // state.project.tasks[_id] = task;
+        state.project.tasks[_id] = { _id, ...task };
 
-        state.data.tasks[_id] = task;
 
-        if (state.data.features[featureId]) {
-          state.data.features[featureId].taskIds.push(_id);
+        if (state.project.features[featureId]) {
+          state.project.features[featureId].taskIds.push(_id);
         } else {
           console.error(' Feature not found in Redux store for ID:', featureId);
-          // Don't throw error — this might crash app; just warn
         }
 
       })
@@ -115,24 +116,24 @@ const projectSlice = createSlice({
       const updatedTask = action.payload;
       const { _id, featureId } = updatedTask;
 
-      const oldTask = state.data.tasks[_id];
+      const oldTask = state.project.tasks[_id];
       const oldFeatureId = oldTask?.featureId;
 
       // 1. Update the task itself
-      state.data.tasks[_id] = updatedTask;
+      state.project.tasks[_id] = updatedTask;
 
       // 2. If the featureId has changed, update feature taskIds arrays
       if (featureId !== oldFeatureId) {
         // Remove from old feature
-        if (oldFeatureId && state.data.features[oldFeatureId]) {
-          state.data.features[oldFeatureId].taskIds = state.data.features[oldFeatureId].taskIds.filter(
+        if (oldFeatureId && state.project.features[oldFeatureId]) {
+          state.project.features[oldFeatureId].taskIds = state.project.features[oldFeatureId].taskIds.filter(
             (tid) => tid !== _id
           );
         }
 
         // Add to new feature
-        if (state.data.features[featureId]) {
-          state.data.features[featureId].taskIds.push(_id);
+        if (state.project.features[featureId]) {
+          state.project.features[featureId].taskIds.push(_id);
         } else {
           console.warn(`Feature with id ${featureId} not found in Redux store (may be fresh or unfetched)`);
           // Do NOT throw — may crash app
@@ -147,15 +148,15 @@ const projectSlice = createSlice({
       const taskId = action.payload;
 
       // 1. Get the task before deleting (to access featureId)
-      const taskToDelete = state.data.tasks[taskId];
+      const taskToDelete = state.project.tasks[taskId];
       const featureId = taskToDelete?.featureId;
 
       // 2. Remove task from tasks map
-      delete state.data.tasks[taskId];
+      delete state.project.tasks[taskId];
 
       // 3. Remove task ID from the parent feature
-      if (featureId && state.data.features[featureId]) {
-        state.data.features[featureId].taskIds = state.data.features[featureId].taskIds.filter(tid => tid !== taskId);
+      if (featureId && state.project.features[featureId]) {
+        state.project.features[featureId].taskIds = state.project.features[featureId].taskIds.filter(tid => tid !== taskId);
       }
     });
 

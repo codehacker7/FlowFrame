@@ -1,150 +1,269 @@
 // TestRedux.jsx
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchProjectData, createFeature, createTask, updateTask, deleteTask} from '../../../src/redux/projectSlice';
-
-// const TestRedux = () => {
-//   const dispatch = useDispatch();
-//   const data = useSelector((state) => state.project.data);
-
-//   // Fetch data on load
-//   useEffect(() => {
-//     dispatch(fetchProjectData());
-//   }, [dispatch]);
-
-//   // Log Redux state to console
-//   useEffect(() => {
-//     console.log('🎯 Redux project data:', data);
-//   }, [data]);
-
-//   const handleCreateDummyTask = () => {
-//     dispatch(createTask({
-//       id: `T-${Math.random().toString(36).substring(2, 7)}`,
-//       title: 'Dummy Task',
-//       description: 'This is a test',
-//       estimatedHours: 1,
-//       assignee: 'Tester',
-//       priority: 'low',
-//       featureId: 'F1', // Make sure this feature exists in backend
-//       sprintId: '1',
-//       status: 'todo',
-//     }));
-//   };
-
-//   return (
-//     <div className="p-4">
-//       <h2 className="text-lg font-bold mb-2">Test Redux Slice</h2>
-//       <button
-//         onClick={handleCreateDummyTask}
-//         className="bg-blue-500 text-white px-4 py-2 rounded"
-//       >
-//         Create Dummy Task
-//       </button>
-//     </div>
-//   );
-// };
-
-// export default TestRedux;
+import {
+  fetchProjectData,
+  createProject,
+  createFeature,
+  createTask,
+  updateTask,
+  deleteTask,
+} from '../../../src/redux/projectSlice';
 
 const TestRedux = () => {
   const dispatch = useDispatch();
-  const data = useSelector((state) => state.project);
+  const data = useSelector((state) => state.project); // contains `project` key
 
-//   useEffect(() => {
-//     dispatch(fetchProjectData());
-//   }, [dispatch]);
+  
+  // Sample project payload
+  const projectPayload = {
+    name: 'FlowFrame Mock Project',
+    sprints: [
+      {
+        title: 'Sprint 1',
+        description: 'Authentication and onboarding',
+        features: [
+          {
+            title: 'Login Page',
+            description: 'Responsive login UI with OAuth',
+            priority: 'high',
+            tasks: [
+              {
+                title: 'Design UI',
+                description: 'Responsive layout',
+                estimatedHours: 3,
+                assignee: 'Alice',
+                priority: 'medium',
+              },
+              {
+                title: 'Google OAuth',
+                description: 'Google sign-in',
+                estimatedHours: 2,
+                assignee: 'Bob',
+                priority: 'high',
+              },
+            ],
+          },
+          {
+            title: 'Sign-Up Flow',
+            description: 'Sign-up form and validation',
+            priority: 'medium',
+            tasks: [
+              {
+                title: 'Form Validation',
+                description: 'Yup client-side validation',
+                estimatedHours: 2,
+                assignee: null,
+                priority: 'low',
+              },
+              {
+                title: 'Connect Backend',
+                description: 'Create user API',
+                estimatedHours: 3,
+                assignee: 'Charlie',
+                priority: 'high',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: 'Sprint 2',
+        description: 'User dashboard and analytics',
+        features: [
+          {
+            title: 'Dashboard UI',
+            description: 'User dashboard components',
+            priority: 'medium',
+            tasks: [
+              {
+                title: 'Card Layout',
+                description: 'Summary grid layout',
+                estimatedHours: 2,
+                assignee: 'Dana',
+                priority: 'medium',
+              },
+            ],
+          },
+          {
+            title: 'Usage Analytics',
+            description: 'Track and visualize user activity',
+            priority: 'high',
+            tasks: [
+              {
+                title: 'Tracking Events',
+                description: 'Analytics backend',
+                estimatedHours: 4,
+                assignee: 'Erik',
+                priority: 'high',
+              },
+              {
+                title: 'Charts',
+                description: 'Usage charts with Chart.js',
+                estimatedHours: 3,
+                assignee: null,
+                priority: 'medium',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
 
-//   useEffect(() => {
-//     console.log('✅ fetched project data:', data);
-//   }, [data]);
+  // // Fetch project data on mount
+  // useEffect(() => {
+  //   dispatch(fetchProjectData());
+  // }, [dispatch]);
 
-    const handleCreateFeature = () => {
+  // // Log project creation/update
+  // useEffect(() => {
+  //   if (data?.project) {
+  //     console.log('🆕 Project created or updated:', data.project);
+  //   }
+  // }, [data.project]);
+
+  // Log feature updates safely
+  // useEffect(() => {
+  //   if (data?.project?.features) {
+  //     console.log('📦 Features state:', data.project.features);
+  //   }
+  // }, [data.project?.features]);
+
+
+  // === Handlers ===
+
+  const handleCreateProject = () => {
+    dispatch(createProject(projectPayload));
+  };
+
+  const handleCreateFeature = () => {
     dispatch(
       createFeature({
         title: `New Feature ${Math.random().toString(36).substring(2, 6)}`,
         description: 'Test feature created from TestRedux',
         priority: 'medium',
-        sprintId: '68521cc1856bd21cdfe21508', // replaced with actual sprint _id from MongoDB
+        sprintId: '68545beb00a037bb9cc09d0e',
         taskIds: [],
       })
     );
   };
 
-  useEffect(() => {
-  console.log('📦 Features state:', data.data.features);
-}, [data.data.features]);
+  const handleCreateTask = async () => {
+     const result = await dispatch(fetchProjectData()).unwrap();
+ 
+   const app = await dispatch(
+      createTask({
+        title: `phil ${Math.random().toString(36).substring(2, 5)}`,
+        description: 'hello',
+        estimatedHours: 4,
+        assignee: 'yo',
+        priority: 'medium',
+        sprintId: '6854678900a037bb9cc09fa2',
+        featureId: '6854678900a037bb9cc09fa4',
+      })
+    );
+   
 
-    const handleCreateTask = () => {
-  dispatch(
-    createTask({
-      title: `Task ${Math.random().toString(36).substring(2, 6)}`,
-      description: 'Created from TestRedux',
-      estimatedHours: 4,
-      assignee: 'Kavyansh',
-      priority: 'medium',
-      sprintId: '64fa4ab41f98765abc123456', // Replace with valid sprintId
-      featureId: '68521cd2856bd21cdfe2150b'.trim()
-    })
-  );
+  };
+
+  const handleUpdateTask = async () => {
+    const result = await dispatch(fetchProjectData()).unwrap();
+  dispatch(updateTask({
+    _id: '685466e500a037bb9cc09f33',  // 🔁 Replace with actual task ID
+    title: ' Updated Task Title',
+    description: 'Edited from TestRedux UI',
+    estimatedHours: 8,
+    assignee: 'Kavyansh B.',
+    priority: 'high',
+    sprintId: '685466e500a037bb9cc09f2d',   //  Still required
+    featureId: '685466e500a037bb9cc09f36'  // 🔁Still required
+  }));
+};
+const handleDeleteTask = async() => {
+  // await dispatch(fetchProjectData()).unwrap();
+
+  // // const taskIds = data.project.tasks;
+
+  // const taskMap = data.project.tasks;
+  // console.log(taskMap)
+
+  const result = await dispatch(fetchProjectData()).unwrap(); // fetch latest
+
+  // Access the freshest task map from the fetch result (not from `data`)
+  const taskMap = result.taskIds.reduce((acc, task) => {
+    acc[task._id] = task;
+    return acc;
+  }, {});
+  console.log(taskMap)
+
+
+  const taskIds = Object.keys(taskMap); // convert to array of IDs
+
+  
+  if (taskIds.length === 0) {
+    console.warn('⚠️ No tasks to delete');
+    return;
+  }
+
+  const taskIdToDelete = taskIds[taskIds.length - 1]; // delete the most recently added
+  dispatch(deleteTask(taskIdToDelete)).then(async () => {
+    console.log(`🗑️ Deleted task with ID: ${taskIdToDelete}`);
+    const result1 = await dispatch(fetchProjectData()).unwrap(); // fetch latest
+    console.log("result is ", result1)
+  });
+
+   
 };
 
-const handleUpdateTask = () => {
-  dispatch(
-    updateTask({
-      _id: '68521cdd856bd21cdfe2150e', // existing task _id
-      title: 'Updated Task Title',
-      description: 'Updated from Redux Test',
-      estimatedHours: 6,
-      assignee: 'Updated Assignee',
-      priority: 'high',
-      sprintId: '68521cc1856bd21cdfe21508'.trim(),
-      featureId: '685226f002aba2e6f1bfa35c'.trim(),
-    })
-  );
-};
-
-const handleDeleteTask = () => {
-  dispatch(deleteTask('68521cdd856bd21cdfe2150e')); // real task ID
-};
 
 
+   useEffect(() => {
+    if (data?.project.tasks) {
+      console.log('🆕 tasks created or updated:', data.project);
+    }
+  }, [data.project.tasks]);
 
-useEffect(() => {
-  console.log('🧠 Tasks updated:', data.data.tasks);
-}, [data.data.tasks]);
-
-
-
-
-
-    return (
+  return (
     <div className="p-4">
-      <h2 className="text-lg font-bold mb-2">Test Redux Slice</h2>
+      <h2 className="text-xl font-bold mb-4">Test Redux Slice</h2>
+
+      <button
+        onClick={handleCreateProject}
+        className="bg-purple-600 text-white px-4 py-2 m-2 rounded"
+      >
+        Create Project
+      </button>
+
       <button
         onClick={handleCreateFeature}
-        className="bg-green-600 text-white px-4 py-2 rounded"
+        className="bg-green-600 text-white px-4 py-2 m-2 rounded"
       >
         Create Dummy Feature
       </button>
 
-            <button onClick={handleCreateTask} className="bg-blue-500 text-white px-4 py-2 m-2 rounded">
-        Create Task
-        </button>
+       <button
+        onClick={handleCreateTask}
+        className="bg-blue-600 text-white px-4 py-2 m-2 rounded"
+      >
+         Create Task
+      </button>
 
-        <button onClick={handleUpdateTask} className="bg-yellow-500 text-white px-4 py-2 m-2 rounded">
-        Update Task
-        </button>
+          <button
+      onClick={handleUpdateTask}
+      className="bg-yellow-500 text-white px-4 py-2 m-2 rounded"
+    >
+      Update Task
+    </button>
 
-        <button onClick={handleDeleteTask} className="bg-red-500 text-white px-4 py-2 m-2 rounded">
-        Delete Task
-        </button>
-
+        <button
+      onClick={handleDeleteTask}
+      className="bg-red-600 text-white px-4 py-2 m-2 rounded"
+    >
+      Delete Last Task
+</button>
     </div>
   );
-
-
-
-//   return <div>Open console to see Redux state 🚀</div>;
 };
 
 export default TestRedux;
