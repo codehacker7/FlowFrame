@@ -180,6 +180,9 @@ router.get(
     if (!project) {
       return res.status(404).json({ message: 'Project not found' });
     }
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
 
     res.status(200).json(project);
   })
