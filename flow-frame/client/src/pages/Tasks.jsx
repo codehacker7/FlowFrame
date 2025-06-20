@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import SprintBreakdown from '@/components/TaskDropdown/SprintBreakdown';
 import EditTaskModal from '../components/TaskDropdown/EditTaskModal';
@@ -7,19 +7,17 @@ import {
   mockDevelopers,
   getPriorityColor,
   getTicketNumber,
-  mockProjectData,
 } from '../data/staticData';
+import {
+  deleteFeatureById,
+  deleteTaskById,
+  updateFeatureById,
+  updateTaskById,
+} from '@/redux/slices/aiEpicSlice.js';
 
 const Tasks = () => {
-  const [generatedProjectData, setGeneratedProjectData] =
-    useState(mockProjectData);
-
-  // const dispatch = useDispatch();
-  const {sprints, features, tasks} = useSelector(state => state.aiEpic.data);
-
-  const [sprints2, setSprints] = useState(generatedProjectData.sprints);
-  const [features2, setFeatures] = useState(generatedProjectData.features);
-  const [tasks2, setTasks] = useState(generatedProjectData.sprints);
+  const { sprints, features, tasks } = useSelector(state => state.aiEpic.data);
+  const dispatch = useDispatch();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFeatureModal, setIsFeatureModal] = useState(false);
@@ -41,7 +39,6 @@ const Tasks = () => {
   };
 
   const toggleSprintExpansion = sprintId => {
-    console.log(sprintId);
     const updated = new Set(expandedSprints);
     updated.has(sprintId) ? updated.delete(sprintId) : updated.add(sprintId);
     setExpandedSprints(updated);
@@ -81,25 +78,16 @@ const Tasks = () => {
 
   const handleItemSave = (updateItemId, updatedItem) => {
     if (isFeatureModal) {
-      const updatedFeature = updatedItem;
-      setFeatures(prevFeatures => {
-        return { ...prevFeatures, [updateItemId]: { ...updatedItem } };
-      });
-      // dispatch(updateFeature(updateItemId, updatedItem))
+      dispatch(updateFeatureById({ id: updateItemId, updates: updatedItem }));
       toast({
         title: 'Feature updated',
-        description: `Feature "${updatedFeature.title}" has been updated successfully.`,
+        description: `Feature "${updatedItem.title}" has been updated successfully.`,
       });
     } else {
-      const updatedTask = updatedItem;
-      setTasks(prevFeatures => {
-        return { ...prevFeatures, updatedItemId: { ...updatedItem } };
-      });
-
-      // dispatch(updateTask(updateItemId, updatedItem))
+      dispatch(updateTaskById({ id: updateItemId, updates: updatedItem }));
       toast({
         title: 'Task updated',
-        description: `Task "${updatedTask.title}" has been updated successfully.`,
+        description: `Task "${updatedItem.title}" has been updated successfully.`,
       });
     }
 
@@ -108,35 +96,19 @@ const Tasks = () => {
     setSelectedParentFeature(null);
   };
 
-  const handleItemDelete = itemId => {
+  const handleItemDelete = ({ itemId, sprintId }) => {
     if (isFeatureModal) {
-      const tasksInFeature = features[itemId].taskIds;
-      setTasks(prevTasks => {
-        const updatedTasks = { ...prevTasks };
-        tasksInFeature.forEach(taskId => {
-          delete updatedTasks[taskId];
-        });
-        return updatedTasks;
-      });
-      setFeatures(prevFeatures => {
-        const updatedFeatures = { ...prevFeatures };
-        delete updatedFeatures[itemId];
-        return updatedFeatures;
-      });
+      dispatch(deleteFeatureById({ itemId, sprintId }));
       toast({
         title: 'Feature deleted',
-        description: `Feature "${featureToDelete?.title}" has been deleted.`,
+        // description: `Feature "${featureToDelete?.title}" has been deleted.`,
         variant: 'destructive',
       });
     } else {
-      setTasks(prevTasks => {
-        const updatedTasks = { ...prevTasks };
-        delete updatedTasks[itemId];
-        return updatedTasks;
-      });
+      dispatch(deleteTaskById(itemId));
       toast({
         title: 'Task deleted',
-        description: `Task "${task?.title}" has been deleted.`,
+        // description: `Task "${task?.title}" has been deleted.`,
         variant: 'destructive',
       });
     }
@@ -150,7 +122,6 @@ const Tasks = () => {
     const feature = features[id];
 
     const newSelected = new Set(selectedApprovals);
-
     if (checked) {
       newSelected.add(id);
       if (feature) feature.taskIds?.forEach(taskId => newSelected.add(taskId));
@@ -186,20 +157,7 @@ const Tasks = () => {
       });
       return;
     }
-    // setFeatures(prev =>
-    //   prev.map(f => {
-    //     const isSelected = selectedApprovals.has(f.id);
-    //     return {
-    //       ...f,
-    //       isApproved: isSelected || f.isApproved,
-    //       tasks: f.tasks?.map(t => ({
-    //         ...t,
-    //         isApproved:
-    //           selectedApprovals.has(t.id) || isSelected || t.isApproved,
-    //       })),
-    //     };
-    //   })
-    // );
+
     toast({
       title: 'Selected items approved',
       description: `${selectedApprovals.size} items approved.`,
@@ -230,7 +188,7 @@ const Tasks = () => {
               getPriorityColor={getPriorityColor}
             />
 
-            {/* <EditTaskModal
+            <EditTaskModal
               isOpen={isModalOpen}
               item={selectedItem}
               isFeatureModal={isFeatureModal}
@@ -248,7 +206,7 @@ const Tasks = () => {
                 color: 'bg-blue-500',
               }}
               parentFeature={selectedParentFeature}
-            /> */}
+            />
           </>
         )}
       </div>

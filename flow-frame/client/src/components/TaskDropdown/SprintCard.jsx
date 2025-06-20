@@ -1,6 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
-import { ChevronDown, ChevronRight, Clock } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import {
   Collapsible,
   CollapsibleContent,
@@ -26,7 +25,6 @@ const SprintCard = ({
   const sprint = useSelector(state => state.aiEpic.data.sprints[sprintId]);
   const features = useSelector(state => state.aiEpic.data.features);
 
-  console.log("Sprint",sprint)
   const sprintFeatures = sprint.featureIds.map(
     featureId => features[featureId]
   );

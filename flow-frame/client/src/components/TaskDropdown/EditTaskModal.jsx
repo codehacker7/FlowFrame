@@ -1,7 +1,8 @@
-import React, {useEffect} from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { v4 as uuidv4 } from 'uuid';
 import {
   Dialog,
   DialogContent,
@@ -29,6 +30,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useSelector } from 'react-redux';
 
 const itemSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -36,6 +38,7 @@ const itemSchema = z.object({
   priority: z.enum(['low', 'medium', 'high']),
   assignee: z.string().optional(),
   estimatedHours: z.number().optional(),
+  featureId: z.string().optional(),
 });
 
 const EditTaskModal = ({
@@ -48,22 +51,28 @@ const EditTaskModal = ({
   onDelete,
   selectedProject,
 }) => {
+  const [isCreatingNewFeature, setIsCreatingNewFeature] = React.useState(false);
+  const [newFeatureTitle, setNewFeatureTitle] = React.useState('');
+
+  const features = useSelector(state => state.aiEpic.data.features);
+
   const form = useForm({
     resolver: zodResolver(itemSchema),
-   
   });
 
   useEffect(() => {
-  if (item) {
-    form.reset({
-      title: item.title || '',
-      description: item.description || '',
-      priority: item.priority || 'medium',
-      assignee: item.assignee || '',
-      estimatedHours: item.estimatedHours || 0,
-    });
-  }
-}, [item, form]);
+    if (item) {
+      form.reset({
+        title: item.title || '',
+        description: item.description || '',
+        priority: item.priority || 'medium',
+        assignee: item.assignee || '',
+        estimatedHours: item.estimatedHours || 0,
+        featureId: item.featureId || '',
+      });
+    }
+    setIsCreatingNewFeature(false);
+  }, [item, form]);
 
   const onSubmit = data => {
     if (!selectedProject) return;
@@ -78,10 +87,10 @@ const EditTaskModal = ({
         estimatedHours: data.estimatedHours,
         projectId: selectedProject.id,
         isApproved: item?.isApproved || false,
-        createdAt: item?.createdAt || new Date(),
+        createdAt: item?.createdAt || new Date().toString(),
         tasks: item?.tasks || [],
       };
-      onSave(updatedFeature);
+      onSave(item.id, updatedFeature);
     } else {
       const updatedTask = {
         id: item?.id || Date.now().toString(),
@@ -91,10 +100,14 @@ const EditTaskModal = ({
         assignee: data.assignee || undefined,
         estimatedHours: data.estimatedHours,
         projectId: selectedProject.id,
+        featureId: isCreatingNewFeature ? uuidv4() : data.featureId,
+        featureTitle: isCreatingNewFeature
+          ? newFeatureTitle
+          : features[data.featureId].title,
         isApproved: item?.isApproved || false,
-        createdAt: item?.createdAt || new Date(),
+        createdAt: item?.createdAt || new Date().toString(),
       };
-      onSave(updatedTask);
+      onSave(item.id, updatedTask);
     }
 
     onClose();
@@ -103,7 +116,7 @@ const EditTaskModal = ({
 
   const handleDelete = () => {
     if (item && onDelete) {
-      onDelete(item.id);
+      onDelete({ itemId: item.id });
       onClose();
     }
   };
@@ -214,6 +227,55 @@ const EditTaskModal = ({
                         <SelectItem value="high">High</SelectItem>
                       </SelectContent>
                     </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <div className={cn('grid gap-4 ', 'grid-cols-1')}>
+              <FormField
+                control={form.control}
+                name="featureId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Assign to Feature</FormLabel>
+                    {!isCreatingNewFeature ? (
+                      <Select
+                        onValueChange={val => {
+                          if (val === '__create__') {
+                            setIsCreatingNewFeature(true);
+                            field.onChange(''); // optional: clear featureId
+                          } else {
+                            setIsCreatingNewFeature(false);
+                            field.onChange(val);
+                          }
+                        }}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select feature" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {features &&
+                            Object.values(features).map(f => (
+                              <SelectItem key={f.id} value={f.id}>
+                                {f.title}
+                              </SelectItem>
+                            ))}
+                          <SelectItem value="__create__">
+                            ➕ Create New Feature
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input
+                        placeholder="Enter new feature name..."
+                        value={newFeatureTitle}
+                        onChange={e => setNewFeatureTitle(e.target.value)}
+                      />
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}

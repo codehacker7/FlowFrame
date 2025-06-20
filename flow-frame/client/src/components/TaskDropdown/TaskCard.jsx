@@ -14,8 +14,6 @@ const TaskCard = ({
 }) => {
   const task = useSelector(state => state.aiEpic.data.tasks[taskId]);
 
-  console.log("IN TASKS", task)
-
   return (
     <div
       className="p-4 rounded-lg border border-border/50 hover:shadow-sm transition-all duration-200"
@@ -25,7 +23,6 @@ const TaskCard = ({
       }}
     >
       <div className="flex items-start gap-3">
-        {/* Approval Checkbox */}
         <div className="mt-0.5">
           <Checkbox
             checked={selectedApprovals.has(task.id) || task.isApproved}

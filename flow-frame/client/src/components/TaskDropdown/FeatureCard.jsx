@@ -1,15 +1,8 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import {
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  Edit3,
-  MoreHorizontal,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, Edit3 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import TaskCard from './TaskCard';
-import { mockProjectData } from '@/data/staticData';
 import { useSelector } from 'react-redux';
 
 const FeatureCard = ({
@@ -27,13 +20,6 @@ const FeatureCard = ({
 }) => {
   const feature = useSelector(state => state.aiEpic.data.features[featureId]);
   const tasks = useSelector(state => state.aiEpic.data.tasks);
-  console.log(
-    'Tasks',
-    feature.title,
-    feature.taskIds
-      .map(taskId => tasks[taskId])
-      .filter(task => task.sprintId === sprintId)
-  );
   const currentFeatureSprintTasks = feature.taskIds
     .map(taskId => tasks[taskId])
     .filter(task => task.sprintId === sprintId);
@@ -131,7 +117,7 @@ const FeatureCard = ({
                           : 'bg-green-100 text-green-800'
                     )}
                   >
-                    {feature.priority.toUpperCase()}
+                    {feature.priority?.toUpperCase()}
                   </span>
                 </div>
               </div>
