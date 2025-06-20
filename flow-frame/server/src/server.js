@@ -11,7 +11,8 @@ app.use(express.json());
 app.get('/api/hello', (req, res) => {
   res.json({ message: 'Hello from the backend!' });
 });
-// app.use('/api/auth', require('./routes/auth'));
+
+app.use('/api/auth', require('./routes/auth'));
 app.use('/api/tasks', tasksRoutes);
 app.use('/api/features', require('./routes/features'));
 // app.use('/api/epics', require('./routes/epics'));
