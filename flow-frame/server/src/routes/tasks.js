@@ -82,6 +82,95 @@ router.post(
  * — Ensures featureId ↔ sprintId consistency
  * — Moves the taskId between Feature.taskIds arrays when feature changes
  */
+// router.put(
+//   '/:taskId',
+//   asyncHandler(async (req, res) => {
+//     const { taskId } = req.params;
+
+//     const task = await Task.findById(taskId);
+//     if (!task) return res.status(404).json({ message: 'Task not found' });
+
+//     const {
+//       title = task.title,
+//       description = task.description,
+//       estimatedHours = task.estimatedHours,
+//       assignee = task.assignee,
+//       priority = task.priority,
+//       featureId = task.featureId.toString(),
+//       sprintId = task.sprintId.toString(),
+//     } = req.body;
+
+//     // Validate new feature & sprint
+//     let newFeature = null;
+//     let newSprint = null;
+
+//     if (
+//       featureId !== task.featureId.toString() ||
+//       sprintId !== task.sprintId.toString()
+//     ) {
+//       [newFeature, newSprint] = await Promise.all([
+//         Feature.findById(featureId),
+//         Sprint.findById(sprintId),
+//       ]);
+//       if (!newFeature)
+//         return res.status(404).json({ message: 'Feature not found' });
+//       if (!newSprint)
+//         return res.status(404).json({ message: 'Sprint not found' });
+//       if (!newFeature.sprintId.equals(newSprint._id)) {
+//         return res.status(400).json({
+//           message: 'featureId does not belong to the supplied sprintId',
+//         });
+//       }
+//     }
+
+//     const session = await mongoose.startSession();
+//     session.startTransaction();
+
+//     try {
+//       // 4a. Update the task itself
+//       const updatedTask = await Task.findByIdAndUpdate(
+//         taskId,
+//         {
+//           title: title.trim(),
+//           description,
+//           estimatedHours,
+//           assignee,
+//           priority,
+//           featureId,
+//           sprintId,
+//         },
+//         { new: true, session }
+//       );
+
+//       // 4b. If the task moved to another feature, fix the taskId arrays
+//       if (featureId !== task.featureId.toString()) {
+//         await Feature.findByIdAndUpdate(
+//           task.featureId,
+//           { $pull: { taskIds: task._id } },
+//           { session }
+//         );
+//         await Feature.findByIdAndUpdate(
+//           featureId,
+//           { $addToSet: { taskIds: task._id } },
+//           { session }
+//         );
+//       }
+
+//       await session.commitTransaction();
+//       session.endSession();
+
+//       res.json(updatedTask);
+//     } catch (err) {
+//         console.error(' PUT /api/tasks/:taskId failed:', err); // 👈 add this
+
+//       await session.abortTransaction();
+//       session.endSession();
+//       res.status(500).json({ message: err.message });
+//     }
+//   })
+// );
+
+
 router.put(
   '/:taskId',
   asyncHandler(async (req, res) => {
@@ -100,7 +189,6 @@ router.put(
       sprintId = task.sprintId.toString(),
     } = req.body;
 
-    // Validate new feature & sprint
     let newFeature = null;
     let newSprint = null;
 
@@ -116,18 +204,14 @@ router.put(
         return res.status(404).json({ message: 'Feature not found' });
       if (!newSprint)
         return res.status(404).json({ message: 'Sprint not found' });
-      if (!newFeature.sprintId.equals(newSprint._id)) {
+      if (!newFeature.sprintId || !newFeature.sprintId.equals(newSprint._id)) {
         return res.status(400).json({
           message: 'featureId does not belong to the supplied sprintId',
         });
       }
     }
 
-    const session = await mongoose.startSession();
-    session.startTransaction();
-
     try {
-      // 4a. Update the task itself
       const updatedTask = await Task.findByIdAndUpdate(
         taskId,
         {
@@ -139,39 +223,66 @@ router.put(
           featureId,
           sprintId,
         },
-        { new: true, session }
+        { new: true }
       );
 
-      // 4b. If the task moved to another feature, fix the taskId arrays
       if (featureId !== task.featureId.toString()) {
         await Feature.findByIdAndUpdate(
           task.featureId,
-          { $pull: { taskIds: task._id } },
-          { session }
+          { $pull: { taskIds: task._id } }
         );
         await Feature.findByIdAndUpdate(
           featureId,
-          { $addToSet: { taskIds: task._id } },
-          { session }
+          { $addToSet: { taskIds: task._id } }
         );
       }
 
-      await session.commitTransaction();
-      session.endSession();
-
       res.json(updatedTask);
     } catch (err) {
-      await session.abortTransaction();
-      session.endSession();
+      console.error(' PUT /api/tasks/:taskId failed:', err);
       res.status(500).json({ message: err.message });
     }
   })
 );
 
+
 /**
  * DELETE /tasks/:taskId
  * Removes the task and cleans up the feature’s taskIds array.
  */
+// router.delete(
+//   '/:taskId',
+//   asyncHandler(async (req, res) => {
+//     const { taskId } = req.params;
+
+//     const task = await Task.findById(taskId);
+//     if (!task) return res.status(404).json({ message: 'Task not found' });
+
+//     const session = await mongoose.startSession();
+//     session.startTransaction();
+
+//     try {
+//       await Feature.findByIdAndUpdate(
+//         task.featureId,
+//         { $pull: { taskIds: task._id } },
+//         { session }
+//       );
+
+//       await Task.deleteOne({ _id: task._id }, { session });
+
+//       await session.commitTransaction();
+//       session.endSession();
+
+//       res.json({ message: 'Task deleted' });
+//     } catch (err) {
+//       // Roll back on any error
+//       await session.abortTransaction();
+//       session.endSession();
+//       res.status(500).json({ message: err.message });
+//     }
+//   })
+// );
+
 router.delete(
   '/:taskId',
   asyncHandler(async (req, res) => {
@@ -180,29 +291,20 @@ router.delete(
     const task = await Task.findById(taskId);
     if (!task) return res.status(404).json({ message: 'Task not found' });
 
-    const session = await mongoose.startSession();
-    session.startTransaction();
-
     try {
       await Feature.findByIdAndUpdate(
         task.featureId,
-        { $pull: { taskIds: task._id } },
-        { session }
+        { $pull: { taskIds: task._id } }
       );
 
-      await Task.deleteOne({ _id: task._id }, { session });
-
-      await session.commitTransaction();
-      session.endSession();
+      await Task.deleteOne({ _id: task._id });
 
       res.json({ message: 'Task deleted' });
     } catch (err) {
-      // Roll back on any error
-      await session.abortTransaction();
-      session.endSession();
       res.status(500).json({ message: err.message });
     }
   })
 );
+
 
 module.exports = router;

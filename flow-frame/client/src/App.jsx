@@ -4,11 +4,15 @@ import Navbar from './components/Layout/Navbar.jsx';
 import Home from './pages/Home.jsx';
 import Boards from './pages/Boards.jsx';
 import Tasks from './pages/Tasks.jsx';
+import TestRedux from './components/TestRedux';
+
 
 function App() {
   return (
     <Router>
       <div className="min-h-screen bg-gray-50">
+        <TestRedux />
+
         <Navbar />
 
         <div className="pt-20">
