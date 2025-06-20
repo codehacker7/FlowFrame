@@ -1,14 +1,27 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from '@/api/axios';
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import axios from "@/api/axios";
 
 // Async thunk to GET AI-generated epics from /api/epics/dummy
-export const fetchAIEpic = createAsyncThunk('aiEpic/fetchAIEpic', async () => {
-  const response = await axios.get('/api/epics/dummy');
+export const fetchAIEpic = createAsyncThunk("aiEpic/fetchAIEpic", async () => {
+  const response = await axios.get("/api/epics/dummy");
   return response.data;
 });
 
+// Allowed fields for a task
+const allowedTaskFields = [
+  "id",
+  "title",
+  "description",
+  "estimatedHours",
+  "assignee",
+  "priority",
+  "status",
+  "featureId",
+  "sprintId",
+];
+
 const aiEpicSlice = createSlice({
-  name: 'aiEpic',
+  name: "aiEpic",
   initialState: {
     data: null,
     loading: false,
@@ -31,95 +44,112 @@ const aiEpicSlice = createSlice({
 
       if (!state.data || !id || !featureId || !sprintId) return;
 
-      // --- Clean task ---
-      const {
-        featureTitle,
-        featureDescription,
-        featurePriority,
-        createdAt,
-        ...cleanedTask
-      } = rawTask;
-
-      // Add default status if not provided
-      cleanedTask.status = cleanedTask.status || 'todo';
-
-      // --- Add the task ---
-      state.data.tasks[id] = cleanedTask;
-
-      // --- Ensure feature exists ---
+      // Step 1: If feature doesn't exist, create it using raw task fields (before cleaning)
       if (!state.data.features[featureId]) {
         state.data.features[featureId] = {
           id: featureId,
-          title: featureTitle || 'Untitled Feature',
-          description: featureDescription || '',
-          priority: featurePriority || 'medium',
-          sprintId: sprintId,
+          title: rawTask.featureTitle || "Untitled Feature",
+          description: rawTask.featureDescription || "",
+          priority: rawTask.featurePriority || "medium",
+          sprintId,
           taskIds: [],
         };
       }
 
+      // Step 2: Clean the task fields using allowedTaskFields
+      const cleanedTask = allowedTaskFields.reduce((acc, key) => {
+        if (rawTask[key] !== undefined) acc[key] = rawTask[key];
+        return acc;
+      }, {});
+
+      // Add default status if not present
+      if (!cleanedTask.status) cleanedTask.status = "todo";
+
+      // Step 3: Add taskId to feature
       const feature = state.data.features[featureId];
       if (!feature.taskIds.includes(id)) {
         feature.taskIds.push(id);
       }
 
-      // --- Ensure sprint contains the feature ---
+      // Step 4: Add featureId to sprint
       const sprint = state.data.sprints?.[sprintId];
       if (sprint && !sprint.featureIds.includes(featureId)) {
         sprint.featureIds.push(featureId);
       }
+
+      // Step 5: Add cleaned task to tasks list
+      state.data.tasks[id] = cleanedTask;
     },
 
     updateTaskById: (state, action) => {
       const { id, updates } = action.payload;
-      const task = state.data?.tasks?.[id];
-      if (!task) return;
+      const existingTask = state.data?.tasks?.[id];
+      if (!existingTask) return;
 
-      const oldFeatureId = task.featureId;
-      const oldSprintId = task.sprintId;
-      const newFeatureId = updates.featureId;
+      console.log(updates);
+
+      const oldFeatureId = existingTask.featureId;
+      const oldSprintId = existingTask.sprintId;
+
+      const newFeatureId = updates.featureId || oldFeatureId;
       const newSprintId = updates.sprintId || oldSprintId;
 
-      // Ensure the new feature exists
-      const newFeature = state.data.features?.[newFeatureId];
-      if (!newFeature) return;
-
-      // --- Update the task ---
-      state.data.tasks[id] = {
-        ...task,
-        ...updates,
-        featureId: newFeatureId,
-        sprintId: newSprintId,
-      };
-
-      // --- Add taskId to new feature ---
-      if (!newFeature.taskIds.includes(id)) {
-        newFeature.taskIds.push(id);
+      // Step 1: Create new feature if needed
+      if (!state.data.features[newFeatureId]) {
+        state.data.features[newFeatureId] = {
+          id: newFeatureId,
+          title: updates.featureTitle || "Untitled Feature",
+          description: updates.featureDescription || "",
+          priority: updates.featurePriority || "medium",
+          sprintId: newSprintId,
+          taskIds: [],
+        };
       }
 
-      // --- Add featureId to the task’s current sprint if not present ---
+      if (newFeatureId !== oldFeatureId) {
+        // Step 2: Add task ID to new feature
+        const newFeature = state.data.features[newFeatureId];
+        if (!newFeature.taskIds.includes(id)) {
+          newFeature.taskIds.push(id);
+        }
+        const oldFeature = state.data.features?.[oldFeatureId];
+        if (oldFeature) {
+          oldFeature.taskIds = oldFeature.taskIds.filter((tid) => tid !== id);
+
+          if (oldFeature.taskIds.length === 0) {
+            delete state.data.features[oldFeatureId];
+
+            const oldSprint = state.data.sprints?.[oldSprintId];
+            if (oldSprint) {
+              oldSprint.featureIds = oldSprint.featureIds.filter(
+                (fid) => fid !== oldFeatureId,
+              );
+            }
+          }
+        }
+      }
+
+      // Step 3: Ensure sprint includes feature
       const newSprint = state.data.sprints?.[newSprintId];
       if (newSprint && !newSprint.featureIds.includes(newFeatureId)) {
         newSprint.featureIds.push(newFeatureId);
       }
 
-      // --- Remove taskId from old feature ---
-      const oldFeature = state.data.features?.[oldFeatureId];
-      if (oldFeature) {
-        oldFeature.taskIds = oldFeature.taskIds.filter(tid => tid !== id);
+      // Step 4: Remove task from old feature
 
-        // If old feature is now empty
-        if (oldFeature.taskIds.length === 0) {
-          delete state.data.features[oldFeatureId];
-
-          const oldSprint = state.data.sprints?.[oldSprintId];
-          if (oldSprint) {
-            oldSprint.featureIds = oldSprint.featureIds.filter(
-              fid => fid !== oldFeatureId
-            );
-          }
-        }
-      }
+      // Step 5: Only allow whitelisted updates
+      const whitelistedUpdates = allowedTaskFields.reduce((acc, key) => {
+        if (updates[key] !== undefined) acc[key] = updates[key];
+        return acc;
+      }, {});
+      console.log("Whitelisted", whitelistedUpdates);
+      // Step 6: Safely update task by merging into the full task
+      state.data.tasks[id] = {
+        ...existingTask,
+        ...whitelistedUpdates,
+        featureId: newFeatureId,
+        sprintId: newSprintId,
+      };
     },
 
     deleteTaskById: (state, action) => {
@@ -129,55 +159,50 @@ const aiEpicSlice = createSlice({
 
       const { featureId, sprintId } = task;
 
-      // Remove task from feature's task list
       const feature = state.data.features?.[featureId];
       if (feature) {
-        feature.taskIds = feature.taskIds.filter(id => id !== taskId);
-
-        // If feature is now empty, remove it from sprint and delete it
+        feature.taskIds = feature.taskIds.filter((id) => id !== taskId);
         if (feature.taskIds.length === 0) {
           delete state.data.features[featureId];
 
           const sprint = state.data.sprints?.[sprintId];
           if (sprint) {
             sprint.featureIds = sprint.featureIds.filter(
-              fid => fid !== featureId
+              (fid) => fid !== featureId,
             );
           }
         }
       }
 
-      // Finally delete the task
       delete state.data.tasks[taskId];
     },
+
     deleteFeatureById: (state, action) => {
       const { featureId, sprintId } = action.payload;
-
       const feature = state.data?.features?.[featureId];
       if (!feature || feature.sprintId !== sprintId) return;
 
-      // Delete all tasks under this feature that belong to this sprint
-      feature.taskIds.forEach(taskId => {
+      feature.taskIds.forEach((taskId) => {
         const task = state.data.tasks?.[taskId];
         if (task && task.sprintId === sprintId) {
           delete state.data.tasks[taskId];
         }
       });
 
-      // Delete the feature itself
       delete state.data.features[featureId];
 
-      // Remove the feature from the sprint's featureIds
       const sprint = state.data.sprints?.[sprintId];
       if (sprint) {
-        sprint.featureIds = sprint.featureIds.filter(fid => fid !== featureId);
+        sprint.featureIds = sprint.featureIds.filter(
+          (fid) => fid !== featureId,
+        );
       }
     },
   },
 
-  extraReducers: builder => {
+  extraReducers: (builder) => {
     builder
-      .addCase(fetchAIEpic.pending, state => {
+      .addCase(fetchAIEpic.pending, (state) => {
         state.loading = true;
         state.error = null;
       })

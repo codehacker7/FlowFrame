@@ -216,6 +216,7 @@ const EditTaskModal = ({
             />
 
             <div className="grid grid-cols-2 gap-4">
+              {type !== ModalType.FEATURE && (
               <FormField
                 control={form.control}
                 name="estimatedHours"
@@ -235,7 +236,7 @@ const EditTaskModal = ({
                     <FormMessage />
                   </FormItem>
                 )}
-              />
+              />)}
               <FormField
                 control={form.control}
                 name="priority"

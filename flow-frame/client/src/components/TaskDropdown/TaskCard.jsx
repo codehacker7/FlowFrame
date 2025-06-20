@@ -59,8 +59,8 @@ const TaskCard = ({
       <div className="flex items-start gap-3">
         <div className="mt-0.5">
           <Checkbox
-            checked={selectedApprovals.has(task.id)}
-            onCheckedChange={checked => onApprovalChange(task.id, checked)}
+            checked={selectedApprovals.tasks.has(task.id)}
+            onCheckedChange={checked => onApprovalChange(task.id, checked, 'task')}
           />
         </div>
 

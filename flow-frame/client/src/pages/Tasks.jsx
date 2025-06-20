@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import SprintBreakdown from '@/components/TaskDropdown/SprintBreakdown';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from "react-redux";
 import {
   mockDevelopers,
   getPriorityColor,
   getTicketNumber,
 } from '../data/staticData';
 import { Portal } from '@radix-ui/react-portal';
+import { createProject } from "@/redux/slices/projectSlice.js";
 
 const Tasks = () => {
   const { sprints, features, tasks } = useSelector(state => state.aiEpic.data);
+
+
+  const dispatch = useDispatch();
 
   const [expandedFeatures, setExpandedFeatures] = useState(
     new Set(Object.keys(features))
@@ -35,7 +39,12 @@ const Tasks = () => {
     setModalProps({});
   };
 
-  const [selectedApprovals, setSelectedApprovals] = useState(new Set());
+  const [selectedApprovals, setSelectedApprovals] = useState({
+    sprints: new Set(),
+    features: new Set(),
+    tasks: new Set(),
+  });
+
   const { toast } = useToast();
 
   const toggleFeatureExpansion = featureId => {
@@ -70,30 +79,82 @@ const Tasks = () => {
     });
   };
 
-  const handleApprovalChange = (id, checked) => {
-    const feature = features[id];
+  const handleApprovalChange = (id, checked, type) => {
+    const updated = {
+      sprints: new Set(selectedApprovals.sprints),
+      features: new Set(selectedApprovals.features),
+      tasks: new Set(selectedApprovals.tasks),
+    };
 
-    const newSelected = new Set(selectedApprovals);
-    if (checked) {
-      newSelected.add(id);
-      if (feature) feature.taskIds?.forEach(taskId => newSelected.add(taskId));
-    } else {
-      newSelected.delete(id);
-      if (feature)
-        feature.taskIds?.forEach(taskId => newSelected.delete(taskId));
+    if (type === 'feature') {
+      const feature = features[id];
+      const sprintIdsFromTasks = new Set();
+
+      feature?.taskIds?.forEach(taskId => {
+        const task = tasks[taskId];
+        if (task?.sprintId) sprintIdsFromTasks.add(task.sprintId);
+      });
+
+      if (checked) {
+        updated.features.add(id);
+        feature?.taskIds?.forEach(taskId => updated.tasks.add(taskId));
+        sprintIdsFromTasks.forEach(sid => updated.sprints.add(sid));
+      } else {
+        updated.features.delete(id);
+        feature?.taskIds?.forEach(taskId => updated.tasks.delete(taskId));
+        sprintIdsFromTasks.forEach(sid => {
+          const stillHasFeatureInSprint = Object.values(features).some(
+            f =>
+              f.taskIds?.some(tid => tasks[tid]?.sprintId === sid) &&
+              updated.features.has(f.id)
+          );
+          if (!stillHasFeatureInSprint) updated.sprints.delete(sid);
+        });
+      }
+    } else if (type === 'task') {
+      const task = tasks[id];
+      const sprintId = task?.sprintId;
+      const featureId = task?.featureId;
+
+      if (checked) {
+        updated.tasks.add(id);
+        if (featureId) updated.features.add(featureId);
+        if (sprintId) updated.sprints.add(sprintId);
+      } else {
+        updated.tasks.delete(id);
+
+        const stillHasTaskInFeature = Object.values(tasks).some(
+          t => t.featureId === featureId && updated.tasks.has(t.id)
+        );
+        if (!stillHasTaskInFeature) updated.features.delete(featureId);
+
+        const stillHasTaskInSprint = Object.values(tasks).some(
+          t => t.sprintId === sprintId && updated.tasks.has(t.id)
+        );
+        if (!stillHasTaskInSprint) updated.sprints.delete(sprintId);
+      }
     }
-    setSelectedApprovals(newSelected);
+
+    setSelectedApprovals(updated);
   };
 
   const handleApproveAll = () => {
-    const newSelected = new Set(selectedApprovals);
-    Object.keys(features).forEach(id => newSelected.add(id));
+    const updated = {
+      sprints: new Set(),
+      features: new Set(),
+      tasks: new Set(),
+    };
 
-    Object.values(features).forEach(feature =>
-      feature.taskIds?.forEach(taskId => newSelected.add(taskId))
-    );
-    setSelectedApprovals(newSelected);
+    Object.entries(features).forEach(([fid, f]) => {
+      updated.features.add(fid);
+      f.taskIds?.forEach(tid => {
+        updated.tasks.add(tid);
+        const sprintId = tasks[tid]?.sprintId;
+        if (sprintId) updated.sprints.add(sprintId);
+      });
+    });
 
+    setSelectedApprovals(updated);
     toast({
       title: 'All features approved',
       description: 'All features and tasks approved.',
@@ -101,20 +162,29 @@ const Tasks = () => {
   };
 
   const handleApproveSelected = () => {
-    if (!selectedApprovals.size) {
+
+
+    if ( selectedApprovals.tasks.size === 0) {
       toast({
-        title: 'No items selected',
+        title: 'No tasks selected',
         description: 'Select items to approve.',
         variant: 'destructive',
       });
       return;
     }
+    console.log(selectedApprovals)
+    dispatch(createProject(selectedApprovals))
 
     toast({
       title: 'Selected items approved',
-      description: `${selectedApprovals.size} items approved.`,
+      description: `${selectedApprovals.tasks.size} items approved.`,
     });
-    setSelectedApprovals(new Set());
+
+    setSelectedApprovals({
+      sprints: new Set(),
+      features: new Set(),
+      tasks: new Set(),
+    });
   };
 
   return (

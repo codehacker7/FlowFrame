@@ -81,9 +81,9 @@ const SprintBreakdownHeader = ({
         <Button
           variant="outline"
           onClick={onApproveSelected}
-          disabled={selectedApprovals.size === 0}
+          disabled={selectedApprovals.tasks.size === 0}
         >
-          Approve Selected ({selectedApprovals.size})
+          Approve Selected ({selectedApprovals.tasks.size || 0})
         </Button>
         <Button
           onClick={onApproveAll}
