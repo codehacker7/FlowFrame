@@ -1,34 +1,40 @@
 import React, { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import SprintBreakdown from '@/components/TaskDropdown/SprintBreakdown';
-import EditTaskModal from '../components/TaskDropdown/EditTaskModal';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import {
   mockDevelopers,
   getPriorityColor,
   getTicketNumber,
 } from '../data/staticData';
-import {
-  deleteFeatureById,
-  deleteTaskById,
-  updateFeatureById,
-  updateTaskById,
-} from '@/redux/slices/aiEpicSlice.js';
+import { Portal } from '@radix-ui/react-portal';
 
 const Tasks = () => {
   const { sprints, features, tasks } = useSelector(state => state.aiEpic.data);
-  const dispatch = useDispatch();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isFeatureModal, setIsFeatureModal] = useState(false);
-  const [selectedItem, setSelectedItem] = useState(null);
   const [expandedFeatures, setExpandedFeatures] = useState(
     new Set(Object.keys(features))
   );
   const [expandedSprints, setExpandedSprints] = useState(
     new Set(Object.keys(sprints))
   );
-  const [selectedParentFeature, setSelectedParentFeature] = useState(null);
+
+  const [ModalComponent, setModalComponent] = useState(null);
+  const [modalProps, setModalProps] = useState({});
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const openModal = (Component, props = {}) => {
+    setModalComponent(() => Component);
+    setModalProps(props);
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setModalComponent(null);
+    setModalProps({});
+  };
+
   const [selectedApprovals, setSelectedApprovals] = useState(new Set());
   const { toast } = useToast();
 
@@ -62,60 +68,6 @@ const Tasks = () => {
       title: 'Task auto-assigned',
       description: `Task assigned to ${dev.name} based on current workload and skills.`,
     });
-  };
-
-  const handleFeatureEdit = feature => {
-    setSelectedItem(feature);
-    setIsFeatureModal(true);
-    setIsModalOpen(true);
-  };
-
-  const handleTaskEdit = task => {
-    setSelectedItem(task);
-    setIsFeatureModal(false);
-    setIsModalOpen(true);
-  };
-
-  const handleItemSave = (updateItemId, updatedItem) => {
-    if (isFeatureModal) {
-      dispatch(updateFeatureById({ id: updateItemId, updates: updatedItem }));
-      toast({
-        title: 'Feature updated',
-        description: `Feature "${updatedItem.title}" has been updated successfully.`,
-      });
-    } else {
-      dispatch(updateTaskById({ id: updateItemId, updates: updatedItem }));
-      toast({
-        title: 'Task updated',
-        description: `Task "${updatedItem.title}" has been updated successfully.`,
-      });
-    }
-
-    setIsModalOpen(false);
-    setSelectedItem(null);
-    setSelectedParentFeature(null);
-  };
-
-  const handleItemDelete = ({ itemId, sprintId }) => {
-    if (isFeatureModal) {
-      dispatch(deleteFeatureById({ itemId, sprintId }));
-      toast({
-        title: 'Feature deleted',
-        // description: `Feature "${featureToDelete?.title}" has been deleted.`,
-        variant: 'destructive',
-      });
-    } else {
-      dispatch(deleteTaskById(itemId));
-      toast({
-        title: 'Task deleted',
-        // description: `Task "${task?.title}" has been deleted.`,
-        variant: 'destructive',
-      });
-    }
-
-    setIsModalOpen(false);
-    setSelectedItem(null);
-    setSelectedParentFeature(null);
   };
 
   const handleApprovalChange = (id, checked) => {
@@ -173,12 +125,11 @@ const Tasks = () => {
             <SprintBreakdown
               expandedSprints={expandedSprints}
               expandedFeatures={expandedFeatures}
+              openModal={openModal}
               selectedApprovals={selectedApprovals}
               onToggleSprintExpansion={toggleSprintExpansion}
               onToggleFeatureExpansion={toggleFeatureExpansion}
               onApprovalChange={handleApprovalChange}
-              onFeatureEdit={handleFeatureEdit}
-              onTaskEdit={handleTaskEdit}
               onAutoAssignTask={autoAssignTask}
               onExpandAll={expandAll}
               onCollapseAll={collapseAll}
@@ -188,25 +139,15 @@ const Tasks = () => {
               getPriorityColor={getPriorityColor}
             />
 
-            <EditTaskModal
-              isOpen={isModalOpen}
-              item={selectedItem}
-              isFeatureModal={isFeatureModal}
-              mode="edit"
-              onClose={() => {
-                setIsModalOpen(false);
-                setSelectedItem(null);
-                setSelectedParentFeature(null);
-              }}
-              onSave={handleItemSave}
-              onDelete={handleItemDelete}
-              selectedProject={{
-                id: 'project-1',
-                name: 'Current Project',
-                color: 'bg-blue-500',
-              }}
-              parentFeature={selectedParentFeature}
-            />
+            {isModalOpen && ModalComponent && (
+              <Portal>
+                <ModalComponent
+                  {...modalProps}
+                  isOpen={isModalOpen}
+                  onClose={closeModal}
+                />
+              </Portal>
+            )}
           </>
         )}
       </div>

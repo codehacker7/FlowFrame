@@ -16,11 +16,10 @@ const SprintCard = ({
   onToggleSprintExpansion,
   onToggleFeatureExpansion,
   onApprovalChange,
-  onFeatureEdit,
-  onTaskEdit,
   onAutoAssignTask,
   getTicketNumber,
   getPriorityColor,
+  openModal,
 }) => {
   const sprint = useSelector(state => state.aiEpic.data.sprints[sprintId]);
   const features = useSelector(state => state.aiEpic.data.features);
@@ -86,14 +85,13 @@ const SprintCard = ({
             {sprintFeatures.map(feature => (
               <TasksFeatureCard
                 key={feature.id}
+                openModal={openModal}
                 sprintId={sprintId}
                 featureId={feature.id}
                 expandedFeatures={expandedFeatures}
                 selectedApprovals={selectedApprovals}
                 onToggleExpansion={onToggleFeatureExpansion}
                 onApprovalChange={onApprovalChange}
-                onFeatureEdit={onFeatureEdit}
-                onTaskEdit={onTaskEdit}
                 onAutoAssignTask={onAutoAssignTask}
                 getTicketNumber={getTicketNumber}
                 getPriorityColor={getPriorityColor}

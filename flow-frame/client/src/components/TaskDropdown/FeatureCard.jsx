@@ -3,7 +3,16 @@ import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronRight, Clock, Edit3 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import TaskCard from './TaskCard';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import EditTaskModal, {
+  ModalMode,
+  ModalType,
+} from '@/components/TaskDropdown/EditTaskModal.jsx';
+import {
+  deleteFeatureById,
+  updateFeatureById,
+} from '@/redux/slices/aiEpicSlice.js';
+import { toast } from '@/hooks/use-toast.jsx';
 
 const FeatureCard = ({
   sprintId,
@@ -12,11 +21,10 @@ const FeatureCard = ({
   selectedApprovals,
   onToggleExpansion,
   onApprovalChange,
-  onFeatureEdit,
-  onTaskEdit,
   onAutoAssignTask,
   getTicketNumber,
   getPriorityColor,
+  openModal,
 }) => {
   const feature = useSelector(state => state.aiEpic.data.features[featureId]);
   const tasks = useSelector(state => state.aiEpic.data.tasks);
@@ -29,6 +37,36 @@ const FeatureCard = ({
   currentFeatureSprintTasks.forEach(task => {
     estimatedFeatureHours += task.estimatedHours;
   });
+
+  const dispatch = useDispatch();
+
+  const onFeatureEdit = feature => {
+    openModal(EditTaskModal, {
+      item: feature,
+      type: ModalType.FEATURE,
+      mode: ModalMode.EDIT,
+      onSave: (updateItemId, updatedItem) => {
+        dispatch(updateFeatureById({ id: updateItemId, updates: updatedItem }));
+        toast({
+          title: 'Feature updated',
+          description: `Feature "${updatedItem.title}" has been updated successfully.`,
+        });
+      },
+      onDelete: itemId => {
+        dispatch(deleteFeatureById({ featureId: itemId, sprintId }));
+        toast({
+          title: 'Feature deleted',
+          description: `Feature has been deleted.`,
+          variant: 'destructive',
+        });
+      },
+      selectedProject: {
+        id: 'project-1',
+        name: 'Current Project',
+        color: 'bg-blue-500',
+      },
+    });
+  };
 
   return (
     <div className="space-y-3">
@@ -143,8 +181,8 @@ const FeatureCard = ({
               key={task.id}
               taskId={task.id}
               selectedApprovals={selectedApprovals}
+              openModal={openModal}
               onApprovalChange={onApprovalChange}
-              onTaskEdit={onTaskEdit}
               onAutoAssignTask={onAutoAssignTask}
               getTicketNumber={getTicketNumber}
             />

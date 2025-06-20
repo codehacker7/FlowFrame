@@ -4,16 +4,12 @@ import SprintCard from './SprintCard';
 import { useSelector } from 'react-redux';
 
 const SprintBreakdown = ({
-
-
   expandedSprints,
   expandedFeatures,
   selectedApprovals,
   onToggleSprintExpansion,
   onToggleFeatureExpansion,
   onApprovalChange,
-  onFeatureEdit,
-  onTaskEdit,
   onAutoAssignTask,
   onExpandAll,
   onCollapseAll,
@@ -21,6 +17,7 @@ const SprintBreakdown = ({
   onApproveAll,
   getTicketNumber,
   getPriorityColor,
+  openModal,
 }) => {
   const { sprints } = useSelector(state => state.aiEpic.data);
 
@@ -32,6 +29,7 @@ const SprintBreakdown = ({
         onCollapseAll={onCollapseAll}
         onApproveSelected={onApproveSelected}
         onApproveAll={onApproveAll}
+        openModal={openModal}
       />
 
       {/* Sprint List */}
@@ -46,9 +44,8 @@ const SprintBreakdown = ({
               selectedApprovals={selectedApprovals}
               onToggleSprintExpansion={onToggleSprintExpansion}
               onToggleFeatureExpansion={onToggleFeatureExpansion}
+              openModal={openModal}
               onApprovalChange={onApprovalChange}
-              onFeatureEdit={onFeatureEdit}
-              onTaskEdit={onTaskEdit}
               onAutoAssignTask={onAutoAssignTask}
               getTicketNumber={getTicketNumber}
               getPriorityColor={getPriorityColor}

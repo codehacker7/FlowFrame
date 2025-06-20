@@ -2,18 +2,51 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import { Clock, Edit3, UserPlus } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import EditTaskModal, {
+  ModalMode,
+  ModalType,
+} from '@/components/TaskDropdown/EditTaskModal.jsx';
+import { deleteTaskById, updateTaskById } from '@/redux/slices/aiEpicSlice.js';
+import { toast } from '@/hooks/use-toast.jsx';
 
 const TaskCard = ({
   taskId,
   selectedApprovals,
   onApprovalChange,
-  onTaskEdit,
   onAutoAssignTask,
   getTicketNumber,
+  openModal,
 }) => {
   const task = useSelector(state => state.aiEpic.data.tasks[taskId]);
-
+  const dispatch = useDispatch();
+  const onTaskEdit = task => {
+    openModal(EditTaskModal, {
+      item: task,
+      type: ModalType.TASK,
+      mode: ModalMode.EDIT,
+      onSave: (updateItemId, updatedItem) => {
+        dispatch(updateTaskById({ id: updateItemId, updates: updatedItem }));
+        toast({
+          title: 'Task updated',
+          description: `Task "${updatedItem.title}" has been updated successfully.`,
+        });
+      },
+      onDelete: itemId => {
+        dispatch(deleteTaskById(itemId));
+        toast({
+          title: 'Task deleted',
+          description: `Task has been deleted.`,
+          variant: 'destructive',
+        });
+      },
+      selectedProject: {
+        id: 'project-1',
+        name: 'Current Project',
+        color: 'bg-blue-500',
+      },
+    });
+  };
   return (
     <div
       className="p-4 rounded-lg border border-border/50 hover:shadow-sm transition-all duration-200"

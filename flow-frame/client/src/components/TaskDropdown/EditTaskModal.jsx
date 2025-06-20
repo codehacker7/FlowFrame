@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { v4 as uuidv4 } from 'uuid';
+
 import {
   Dialog,
   DialogContent,
@@ -32,6 +33,16 @@ import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSelector } from 'react-redux';
 
+export const ModalType = {
+  TASK: 'task',
+  FEATURE: 'feature',
+};
+
+export const ModalMode = {
+  CREATE: 'create',
+  EDIT: 'edit',
+};
+
 const itemSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
@@ -39,29 +50,32 @@ const itemSchema = z.object({
   assignee: z.string().optional(),
   estimatedHours: z.number().optional(),
   featureId: z.string().optional(),
+  sprintId: z.string().optional(),
 });
 
 const EditTaskModal = ({
   isOpen,
   onClose,
   item,
-  isFeatureModal,
+  type,
   mode,
   onSave,
   onDelete,
   selectedProject,
 }) => {
-  const [isCreatingNewFeature, setIsCreatingNewFeature] = React.useState(false);
-  const [newFeatureTitle, setNewFeatureTitle] = React.useState('');
+  const [isCreatingNewFeature, setIsCreatingNewFeature] = useState(false);
+  const [newFeatureTitle, setNewFeatureTitle] = useState('');
+  const [newFeatureDescription, setNewFeatureDescription] = useState('');
+  const [newFeaturePriority, setNewFeaturePriority] = useState('medium');
 
-  const features = useSelector(state => state.aiEpic.data.features);
+  const { features, sprints } = useSelector(state => state.aiEpic.data);
 
   const form = useForm({
     resolver: zodResolver(itemSchema),
   });
 
   useEffect(() => {
-    if (item) {
+    if (mode === ModalMode.EDIT && item) {
       form.reset({
         title: item.title || '',
         description: item.description || '',
@@ -69,45 +83,68 @@ const EditTaskModal = ({
         assignee: item.assignee || '',
         estimatedHours: item.estimatedHours || 0,
         featureId: item.featureId || '',
+        sprintId: item.sprintId || '',
       });
+    } else {
+      form.reset();
     }
     setIsCreatingNewFeature(false);
-  }, [item, form]);
+    setNewFeatureTitle('');
+    setNewFeatureDescription('');
+    setNewFeaturePriority('medium');
+  }, [item, form, mode]);
 
   const onSubmit = data => {
     if (!selectedProject) return;
 
-    if (isFeatureModal) {
-      const updatedFeature = {
-        id: item?.id || Date.now().toString(),
-        title: data.title,
-        description: data.description,
-        priority: data.priority,
-        assignee: data.assignee || undefined,
-        estimatedHours: data.estimatedHours,
-        projectId: selectedProject.id,
-        isApproved: item?.isApproved || false,
-        createdAt: item?.createdAt || new Date().toString(),
+    const baseProps = {
+      id: item?.id || Date.now().toString(),
+      title: data.title,
+      description: data.description,
+      priority: data.priority,
+      assignee: data.assignee || undefined,
+      estimatedHours: data.estimatedHours,
+      projectId: selectedProject.id,
+      isApproved: item?.isApproved || false,
+      createdAt: item?.createdAt || new Date().toString(),
+    };
+
+    if (type === ModalType.FEATURE) {
+      onSave(item?.id, {
+        ...baseProps,
         tasks: item?.tasks || [],
-      };
-      onSave(item.id, updatedFeature);
+      });
     } else {
-      const updatedTask = {
-        id: item?.id || Date.now().toString(),
-        title: data.title,
-        description: data.description,
-        priority: data.priority,
-        assignee: data.assignee || undefined,
-        estimatedHours: data.estimatedHours,
-        projectId: selectedProject.id,
-        featureId: isCreatingNewFeature ? uuidv4() : data.featureId,
-        featureTitle: isCreatingNewFeature
-          ? newFeatureTitle
-          : features[data.featureId].title,
-        isApproved: item?.isApproved || false,
-        createdAt: item?.createdAt || new Date().toString(),
+      const featureId = isCreatingNewFeature ? uuidv4() : data.featureId;
+      const featureTitle = isCreatingNewFeature
+        ? newFeatureTitle
+        : features[data.featureId]?.title;
+      const featureDescription = isCreatingNewFeature
+        ? newFeatureDescription
+        : features[data.featureId]?.description;
+      const featurePriority = isCreatingNewFeature
+        ? newFeaturePriority
+        : features[data.featureId]?.priority;
+
+      const newTask = {
+        ...baseProps,
+        featureId,
+        featureTitle,
+        featureDescription,
+        featurePriority,
+        sprintId: data.sprintId || '',
       };
-      onSave(item.id, updatedTask);
+
+      if (isCreatingNewFeature) {
+        newTask.newFeature = {
+          id: featureId,
+          title: newFeatureTitle,
+          description: newFeatureDescription,
+          priority: newFeaturePriority,
+        };
+      }
+
+      onSave(item?.id, newTask);
     }
 
     onClose();
@@ -116,7 +153,7 @@ const EditTaskModal = ({
 
   const handleDelete = () => {
     if (item && onDelete) {
-      onDelete({ itemId: item.id });
+      onDelete(item.id);
       onClose();
     }
   };
@@ -128,11 +165,14 @@ const EditTaskModal = ({
 
   if (!selectedProject) return null;
 
-  const modalTitle = isFeatureModal
-    ? mode === 'create'
+  const isFeature = type === ModalType.FEATURE;
+  const isCreate = mode === ModalMode.CREATE;
+
+  const modalTitle = isFeature
+    ? isCreate
       ? 'Create New Feature'
       : 'Edit Feature'
-    : mode === 'create'
+    : isCreate
       ? 'Create New Task'
       : 'Edit Task';
 
@@ -158,7 +198,7 @@ const EditTaskModal = ({
                   <FormLabel>Title</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder={`Enter ${isFeatureModal ? 'feature' : 'task'} title...`}
+                      placeholder={`Enter ${isFeature ? 'feature' : 'task'} title...`}
                       {...field}
                     />
                   </FormControl>
@@ -175,7 +215,7 @@ const EditTaskModal = ({
                   <FormLabel>Description</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder={`Enter ${isFeatureModal ? 'feature' : 'task'} description...`}
+                      placeholder={`Enter ${isFeature ? 'feature' : 'task'} description...`}
                       className="min-h-[80px]"
                       {...field}
                     />
@@ -232,58 +272,112 @@ const EditTaskModal = ({
                 )}
               />
             </div>
-            <div className={cn('grid gap-4 ', 'grid-cols-1')}>
-              <FormField
-                control={form.control}
-                name="featureId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Assign to Feature</FormLabel>
-                    {!isCreatingNewFeature ? (
-                      <Select
-                        onValueChange={val => {
-                          if (val === '__create__') {
-                            setIsCreatingNewFeature(true);
-                            field.onChange(''); // optional: clear featureId
-                          } else {
-                            setIsCreatingNewFeature(false);
-                            field.onChange(val);
-                          }
-                        }}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select feature" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {features &&
-                            Object.values(features).map(f => (
-                              <SelectItem key={f.id} value={f.id}>
-                                {f.title}
-                              </SelectItem>
-                            ))}
-                          <SelectItem value="__create__">
-                            ➕ Create New Feature
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Input
-                        placeholder="Enter new feature name..."
-                        value={newFeatureTitle}
-                        onChange={e => setNewFeatureTitle(e.target.value)}
-                      />
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
 
-            <div className={cn('grid gap-4', 'grid-cols-1')}>
-              {!isFeatureModal && (
+            {!isFeature && (
+              <>
+                <FormField
+                  control={form.control}
+                  name="featureId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assign to Feature</FormLabel>
+                      {!isCreatingNewFeature ? (
+                        <Select
+                          onValueChange={val => {
+                            if (val === '__create__') {
+                              setIsCreatingNewFeature(true);
+                              field.onChange('');
+                            } else {
+                              setIsCreatingNewFeature(false);
+                              field.onChange(val);
+                            }
+                          }}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select feature" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {features &&
+                              Object.values(features).map(f => (
+                                <SelectItem key={f.id} value={f.id}>
+                                  {f.title}
+                                </SelectItem>
+                              ))}
+                            <SelectItem value="__create__">
+                              ➕ Create New Feature
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <>
+                          <Input
+                            placeholder="Enter new feature title..."
+                            value={newFeatureTitle}
+                            onChange={e => setNewFeatureTitle(e.target.value)}
+                            className="mb-2"
+                          />
+                          <Textarea
+                            placeholder="Enter feature description..."
+                            value={newFeatureDescription}
+                            onChange={e =>
+                              setNewFeatureDescription(e.target.value)
+                            }
+                            className="mb-2"
+                          />
+                          <Select
+                            value={newFeaturePriority}
+                            onValueChange={setNewFeaturePriority}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select feature priority" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="low">Low</SelectItem>
+                              <SelectItem value="medium">Medium</SelectItem>
+                              <SelectItem value="high">High</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {isCreate && (
+                  <FormField
+                    control={form.control}
+                    name="sprintId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Assign to Sprint</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select sprint" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {sprints &&
+                              Object.values(sprints).map(s => (
+                                <SelectItem key={s.id} value={s.id}>
+                                  {s.title}
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
                 <FormField
                   control={form.control}
                   name="assignee"
@@ -297,30 +391,29 @@ const EditTaskModal = ({
                     </FormItem>
                   )}
                 />
-              )}
-            </div>
+              </>
+            )}
 
+            {/* Footer */}
             <DialogFooter className="flex justify-between">
-              <div>
-                {mode === 'edit' && item && onDelete && (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={handleDelete}
-                  >
-                    <Trash2 size={16} className="mr-2" />
-                    {`Delete ${isFeatureModal ? 'Feature' : 'Task'}`}
-                  </Button>
-                )}
-              </div>
+              {mode === ModalMode.EDIT && item && onDelete && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleDelete}
+                >
+                  <Trash2 size={16} className="mr-2" />
+                  {`Delete ${isFeature ? 'Feature' : 'Task'}`}
+                </Button>
+              )}
               <div className="flex gap-2">
                 <Button type="button" variant="outline" onClick={handleClose}>
                   Cancel
                 </Button>
                 <Button type="submit">
-                  {mode === 'create'
-                    ? `Create ${isFeatureModal ? 'Feature' : 'Task'}`
+                  {mode === ModalMode.CREATE
+                    ? `Create ${isFeature ? 'Feature' : 'Task'}`
                     : 'Save Changes'}
                 </Button>
               </div>

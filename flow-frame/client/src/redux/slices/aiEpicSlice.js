@@ -40,7 +40,8 @@ const aiEpicSlice = createSlice({
         state.data.features[newFeatureId] = {
           id: newFeatureId,
           title: updates.featureTitle,
-          description: '',
+          description: updates.featureDescription,
+          priority: updates.featurePriority,
           sprintId: newSprintId,
           taskIds: [id],
         };
@@ -119,6 +120,8 @@ const aiEpicSlice = createSlice({
     },
     deleteFeatureById: (state, action) => {
       const { featureId, sprintId } = action.payload;
+
+      console.log(action.payload);
 
       const feature = state.data?.features?.[featureId];
       if (!feature || feature.sprintId !== sprintId) return;
