@@ -4,17 +4,20 @@ FROM node:20-alpine
 # Set the working directory inside the container
 WORKDIR /app
 
-# Copy package.json and package-lock.json
-COPY package*.json ./
+# Copy frontend package files
+COPY client/package*.json ./client/
 
 # Install dependencies
-RUN npm install
+RUN cd client && npm install
 
-# Copy the rest of your application files
-COPY . .
+# Copy the rest of the client app
+COPY client ./client
 
-# Expose the port your app runs on
-EXPOSE 3000
+# Set working directory to client
+WORKDIR /app/client
 
-# Define the command to run your app
+# Expose Vite dev server port
+EXPOSE 5173
+
+# Start the Vite dev server
 CMD ["npm", "run", "dev"]
