@@ -98,14 +98,13 @@ const EditTaskModal = ({
     if (!selectedProject) return;
 
     const baseProps = {
-      id: item?.id || Date.now().toString(),
+      id: item ? item.id : uuidv4(),
       title: data.title,
       description: data.description,
       priority: data.priority,
       assignee: data.assignee || undefined,
       estimatedHours: data.estimatedHours,
       projectId: selectedProject.id,
-      isApproved: item?.isApproved || false,
       createdAt: item?.createdAt || new Date().toString(),
     };
 
@@ -134,15 +133,6 @@ const EditTaskModal = ({
         featurePriority,
         sprintId: data.sprintId || '',
       };
-
-      if (isCreatingNewFeature) {
-        newTask.newFeature = {
-          id: featureId,
-          title: newFeatureTitle,
-          description: newFeatureDescription,
-          priority: newFeaturePriority,
-        };
-      }
 
       onSave(item?.id, newTask);
     }

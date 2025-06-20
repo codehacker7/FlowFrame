@@ -5,11 +5,9 @@ import EditTaskModal, {
   ModalMode,
   ModalType,
 } from '@/components/TaskDropdown/EditTaskModal.jsx';
-import {
-  deleteFeatureById,
-  updateFeatureById,
-} from '@/redux/slices/aiEpicSlice.js';
+import { addTask } from '@/redux/slices/aiEpicSlice.js';
 import { toast } from '@/hooks/use-toast.jsx';
+import { useDispatch } from 'react-redux';
 
 const SprintBreakdownHeader = ({
   selectedApprovals,
@@ -19,6 +17,27 @@ const SprintBreakdownHeader = ({
   onApproveAll,
   openModal,
 }) => {
+  const dispatch = useDispatch();
+
+  const handleTaskCreate = () => {
+    openModal(EditTaskModal, {
+      type: ModalType.TASK,
+      mode: ModalMode.CREATE,
+      onSave: (itemId, task) => {
+        dispatch(addTask(task));
+        toast({
+          title: 'Feature updated',
+          description: `Task has been created successfully.`,
+        });
+      },
+      selectedProject: {
+        id: 'project-1',
+        name: 'Current Project',
+        color: 'bg-blue-500',
+      },
+    });
+  };
+
   return (
     <div className="mb-6 flex items-center justify-between">
       <div className="flex items-center gap-3">
@@ -53,34 +72,7 @@ const SprintBreakdownHeader = ({
       <div className="flex items-center gap-3">
         <Button
           variant="outline"
-          onClick={() => {
-            openModal(EditTaskModal, {
-              type: ModalType.TASK,
-              mode: ModalMode.CREATE,
-              onSave: (updateItemId, updatedItem) => {
-                dispatch(
-                  updateFeatureById({ id: updateItemId, updates: updatedItem })
-                );
-                toast({
-                  title: 'Feature updated',
-                  description: `Feature "${updatedItem.title}" has been updated successfully.`,
-                });
-              },
-              onDelete: itemId => {
-                dispatch(deleteFeatureById({ featureId: itemId, sprintId }));
-                toast({
-                  title: 'Feature deleted',
-                  description: `Feature has been deleted.`,
-                  variant: 'destructive',
-                });
-              },
-              selectedProject: {
-                id: 'project-1',
-                name: 'Current Project',
-                color: 'bg-blue-500',
-              },
-            });
-          }}
+          onClick={handleTaskCreate}
           className="flex items-center gap-2"
         >
           <Plus size={16} />

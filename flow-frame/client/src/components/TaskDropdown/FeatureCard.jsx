@@ -83,9 +83,8 @@ const FeatureCard = ({
         <div className="flex items-start gap-4">
           <div className="mt-1">
             <Checkbox
-              checked={selectedApprovals.has(feature.id) || feature.isApproved}
+              checked={selectedApprovals.has(feature.id)}
               onCheckedChange={checked => onApprovalChange(feature.id, checked)}
-              disabled={feature.isApproved}
             />
           </div>
 

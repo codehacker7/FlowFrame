@@ -32,6 +32,7 @@ router.get('/dummy', (req, res) => {
         return sprint;
     });
 
+    // Create 2 features per sprint
     const features = sprints.flatMap((sprint, si) =>
         Array.from({ length: 2 }, (_, fi) => {
             const feature = new Feature({
@@ -56,8 +57,9 @@ router.get('/dummy', (req, res) => {
             title: `Dummy Task ${ti + 1}`,
             description: 'Generated dummy task.',
             estimatedHours: (ti % 3) + 1,
-            assignee: null,
+            assignee: 'Elma',
             priority: 'low',
+            status: 'todo',
             featureId: feature._id,
             sprintId: sprint._id,
         });
@@ -66,8 +68,7 @@ router.get('/dummy', (req, res) => {
         return task;
     });
 
-    const formatDate = date =>
-        date.toISOString().split('T')[0];
+    const formatDate = date => date.toISOString().split('T')[0];
 
     const sprintsObj = Object.fromEntries(
         sprints.map(s => [
@@ -107,6 +108,7 @@ router.get('/dummy', (req, res) => {
                 estimatedHours: t.estimatedHours,
                 assignee: t.assignee,
                 priority: t.priority,
+                status: t.status,
                 featureId: t.featureId.toString(),
                 sprintId: t.sprintId.toString(),
             },

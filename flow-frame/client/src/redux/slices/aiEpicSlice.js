@@ -25,72 +25,104 @@ const aiEpicSlice = createSlice({
       }
     },
 
+    addTask: (state, action) => {
+      const rawTask = action.payload;
+      const { id, featureId, sprintId } = rawTask;
+
+      if (!state.data || !id || !featureId || !sprintId) return;
+
+      // --- Clean task ---
+      const {
+        featureTitle,
+        featureDescription,
+        featurePriority,
+        createdAt,
+        ...cleanedTask
+      } = rawTask;
+
+      // Add default status if not provided
+      cleanedTask.status = cleanedTask.status || 'todo';
+
+      // --- Add the task ---
+      state.data.tasks[id] = cleanedTask;
+
+      // --- Ensure feature exists ---
+      if (!state.data.features[featureId]) {
+        state.data.features[featureId] = {
+          id: featureId,
+          title: featureTitle || 'Untitled Feature',
+          description: featureDescription || '',
+          priority: featurePriority || 'medium',
+          sprintId: sprintId,
+          taskIds: [],
+        };
+      }
+
+      const feature = state.data.features[featureId];
+      if (!feature.taskIds.includes(id)) {
+        feature.taskIds.push(id);
+      }
+
+      // --- Ensure sprint contains the feature ---
+      const sprint = state.data.sprints?.[sprintId];
+      if (sprint && !sprint.featureIds.includes(featureId)) {
+        sprint.featureIds.push(featureId);
+      }
+    },
+
     updateTaskById: (state, action) => {
       const { id, updates } = action.payload;
       const task = state.data?.tasks?.[id];
       if (!task) return;
 
       const oldFeatureId = task.featureId;
-      const newFeatureId = updates.featureId;
       const oldSprintId = task.sprintId;
+      const newFeatureId = updates.featureId;
+      const newSprintId = updates.sprintId || oldSprintId;
 
-      // If the new feature does not exist, create it
-      if (!state.data.features[newFeatureId]) {
-        const newSprintId = updates.sprintId || oldSprintId || '1';
-        state.data.features[newFeatureId] = {
-          id: newFeatureId,
-          title: updates.featureTitle,
-          description: updates.featureDescription,
-          priority: updates.featurePriority,
-          sprintId: newSprintId,
-          taskIds: [id],
-        };
+      // Ensure the new feature exists
+      const newFeature = state.data.features?.[newFeatureId];
+      if (!newFeature) return;
 
-        // Add new feature to the corresponding sprint's featureIds
-        const sprint = state.data.sprints?.[newSprintId];
-        if (sprint && !sprint.featureIds.includes(newFeatureId)) {
-          sprint.featureIds.push(newFeatureId);
-        }
-      }
-
-      // Update the task
+      // --- Update the task ---
       state.data.tasks[id] = {
         ...task,
         ...updates,
         featureId: newFeatureId,
+        sprintId: newSprintId,
       };
 
-      // If the feature changed
-      if (newFeatureId !== oldFeatureId) {
-        const oldFeature = state.data.features?.[oldFeatureId];
-        const newFeature = state.data.features?.[newFeatureId];
+      // --- Add taskId to new feature ---
+      if (!newFeature.taskIds.includes(id)) {
+        newFeature.taskIds.push(id);
+      }
 
-        // Remove task from old feature
-        if (oldFeature) {
-          oldFeature.taskIds = oldFeature.taskIds.filter(tid => tid !== id);
+      // --- Add featureId to the task’s current sprint if not present ---
+      const newSprint = state.data.sprints?.[newSprintId];
+      if (newSprint && !newSprint.featureIds.includes(newFeatureId)) {
+        newSprint.featureIds.push(newFeatureId);
+      }
 
-          // If old feature is now empty, delete it and remove from sprint
-          if (oldFeature.taskIds.length === 0) {
-            delete state.data.features[oldFeatureId];
+      // --- Remove taskId from old feature ---
+      const oldFeature = state.data.features?.[oldFeatureId];
+      if (oldFeature) {
+        oldFeature.taskIds = oldFeature.taskIds.filter(tid => tid !== id);
 
-            const oldSprint = state.data.sprints?.[oldSprintId];
-            if (oldSprint) {
-              oldSprint.featureIds = oldSprint.featureIds.filter(
-                fid => fid !== oldFeatureId
-              );
-            }
+        // If old feature is now empty
+        if (oldFeature.taskIds.length === 0) {
+          delete state.data.features[oldFeatureId];
+
+          const oldSprint = state.data.sprints?.[oldSprintId];
+          if (oldSprint) {
+            oldSprint.featureIds = oldSprint.featureIds.filter(
+              fid => fid !== oldFeatureId
+            );
           }
-        }
-
-        // Add task to new feature
-        if (newFeature && !newFeature.taskIds.includes(id)) {
-          newFeature.taskIds.push(id);
         }
       }
     },
 
     deleteTaskById: (state, action) => {
-      console.log(action.payload);
       const taskId = action.payload;
       const task = state.data?.tasks?.[taskId];
       if (!task) return;
@@ -120,8 +152,6 @@ const aiEpicSlice = createSlice({
     },
     deleteFeatureById: (state, action) => {
       const { featureId, sprintId } = action.payload;
-
-      console.log(action.payload);
 
       const feature = state.data?.features?.[featureId];
       if (!feature || feature.sprintId !== sprintId) return;
@@ -168,4 +198,5 @@ export const {
   updateTaskById,
   deleteFeatureById,
   deleteTaskById,
+  addTask,
 } = aiEpicSlice.actions;

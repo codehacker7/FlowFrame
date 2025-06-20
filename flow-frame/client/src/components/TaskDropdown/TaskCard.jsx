@@ -47,6 +47,7 @@ const TaskCard = ({
       },
     });
   };
+
   return (
     <div
       className="p-4 rounded-lg border border-border/50 hover:shadow-sm transition-all duration-200"
@@ -58,9 +59,8 @@ const TaskCard = ({
       <div className="flex items-start gap-3">
         <div className="mt-0.5">
           <Checkbox
-            checked={selectedApprovals.has(task.id) || task.isApproved}
+            checked={selectedApprovals.has(task.id)}
             onCheckedChange={checked => onApprovalChange(task.id, checked)}
-            disabled={task.isApproved}
           />
         </div>
 
