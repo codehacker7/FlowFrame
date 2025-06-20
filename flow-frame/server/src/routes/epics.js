@@ -1,103 +1,75 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const Sprint = require('../models/Sprint');
-const Feature = require('../models/Feature');
-const Task = require('../models/Task');
+// const express = require('express');
+// const mongoose = require('mongoose');
+// const { Project } = require('../models/Project');
 
-const router = express.Router();
+// const router = express.Router();
 
-router.get('/dummy', (req, res) => {
-  console.log('Generating dummy data. 2..');
-  const sprints = Array.from(
-    { length: 3 },
-    (_, si) =>
-      new Sprint({
-        _id: new mongoose.Types.ObjectId(),
-        title: `Dummy Sprint ${si + 1}`,
-        description: 'Generated dummy sprint.',
-        featureIds: [],
-      })
-  );
+// router.get('/dummy', async (req, res) => {
+//   console.log('Generating dummy data into Project...');
 
-  const features = sprints.flatMap((sprint, si) =>
-    Array.from({ length: 2 }, (_, fi) => {
-      const feature = new Feature({
-        _id: new mongoose.Types.ObjectId(),
-        title: `Dummy Feature ${si * 2 + fi + 1}`,
-        description: 'Generated dummy feature.',
-        priority: 'medium',
-        sprintId: sprint._id,
-        taskIds: [],
-      });
-      sprint.featureIds.push(feature._id);
-      return feature;
-    })
-  );
+//   const sprints = {};
+//   const features = {};
+//   const tasks = {};
 
-  const tasks = Array.from({ length: 5 }, (_, ti) => {
-    const feature = features[ti % features.length];
-    const sprint = sprints.find(
-      s => String(s._id) === String(feature.sprintId)
-    );
+//   for (let si = 0; si < 3; si++) {
+//     const sprintId = new mongoose.Types.ObjectId().toString();
+//     sprints[sprintId] = {
+//       id: sprintId,
+//       title: `Dummy Sprint ${si + 1}`,
+//       description: 'Generated dummy sprint.',
+//       featureIds: [],
+//     };
 
-    const task = new Task({
-      _id: new mongoose.Types.ObjectId(),
-      title: `Dummy Task ${ti + 1}`,
-      description: 'Generated dummy task.',
-      estimatedHours: (ti % 3) + 1,
-      assignee: null,
-      priority: 'low',
-      featureId: feature._id,
-      sprintId: sprint._id,
-    });
+//     for (let fi = 0; fi < 2; fi++) {
+//       const featureId = new mongoose.Types.ObjectId().toString();
+//       sprints[sprintId].featureIds.push(featureId);
 
-    feature.taskIds.push(task._id);
-    return task;
-  });
+//       features[featureId] = {
+//         id: featureId,
+//         title: `Dummy Feature ${si * 2 + fi + 1}`,
+//         description: 'Generated dummy feature.',
+//         priority: 'medium',
+//         taskIds: [],
+//       };
 
-  const sprintsObj = Object.fromEntries(
-    sprints.map(s => [
-      s._id,
-      {
-        id: s._id.toString(),
-        title: s.title,
-        description: s.description,
-        featureIds: s.featureIds.map(id => id.toString()),
-      },
-    ])
-  );
+//       for (let ti = 0; ti < 1 + (fi % 2); ti++) {
+//         const taskId = new mongoose.Types.ObjectId().toString();
+//         features[featureId].taskIds.push(taskId);
 
-  const featuresObj = Object.fromEntries(
-    features.map(f => [
-      f._id,
-      {
-        id: f._id.toString(),
-        title: f.title,
-        description: f.description,
-        priority: f.priority,
-        sprintId: f.sprintId.toString(),
-        taskIds: f.taskIds.map(id => id.toString()),
-      },
-    ])
-  );
+//         tasks[taskId] = {
+//           id: taskId,
+//           title: `Dummy Task ${si}${fi}${ti}`,
+//           description: 'Generated dummy task.',
+//           estimatedHours: (ti % 3) + 1,
+//           assignee: null,
+//           priority: 'low',
+//           featureId,
+//           sprintId,
+//         };
+//       }
+//     }
+//   }
 
-  const tasksObj = Object.fromEntries(
-    tasks.map(t => [
-      t._id,
-      {
-        id: t._id.toString(),
-        title: t.title,
-        description: t.description,
-        estimatedHours: t.estimatedHours,
-        assignee: t.assignee,
-        priority: t.priority,
-        featureId: t.featureId.toString(),
-        sprintId: t.sprintId.toString(),
-      },
-    ])
-  );
+//   const newProjectData = {
+//     name: 'Dummy Project',
+//     sprints,
+//     features,
+//     tasks,
+//   };
 
-  res.json({ sprints: sprintsObj, features: featuresObj, tasks: tasksObj });
-});
+//   let project = await Project.findOne({});
+//   if (!project) {
+//     project = new Project(newProjectData);
+//   } else {
+//     Object.assign(project, newProjectData);
+//   }
 
-module.exports = router;
+//   await project.save();
+
+//   res.status(201).json({
+//     message: 'Dummy project created/updated successfully!',
+//     project,
+//   });
+// });
+
+// module.exports = router;
