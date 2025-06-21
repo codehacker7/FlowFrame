@@ -97,3 +97,5 @@
 - Dockerized Full Stack
   - Frontend, backend, and MongoDB run in isolated containers.
   - One-command deployment via Docker Compose.
+  - to run the project, run the following command in the root directory:
+  - docker-compose up --build
