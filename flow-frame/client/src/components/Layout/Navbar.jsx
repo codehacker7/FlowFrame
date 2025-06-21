@@ -1,23 +1,23 @@
-import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { User, Home, Kanban, Calendar, Zap } from 'lucide-react';
-import { CheckSquare } from 'lucide-react';
+import React from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { User, Home, Kanban, Zap } from "lucide-react";
+import { CheckSquare } from "lucide-react";
 
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
   const navigationItems = [
-    { name: 'Home', path: '/', icon: Home },
-    { name: 'Tasks', path: '/tasks', icon: CheckSquare },
-    { name: 'Boards', path: '/boards', icon: Kanban },
+    { name: "Home", path: "/", icon: Home },
+    { name: "Epic", path: "/epic-generator", icon: CheckSquare },
+    { name: "Boards", path: "/boards", icon: Kanban },
   ];
 
-  const handleNavigation = path => {
+  const handleNavigation = (path) => {
     navigate(path);
   };
 
-  const isActive = path => {
+  const isActive = (path) => {
     return location.pathname === path;
   };
 
@@ -26,7 +26,7 @@ export default function Navbar() {
       {/* Logo */}
       <div
         className="flex items-center gap-3 cursor-pointer group"
-        onClick={() => handleNavigation('/')}
+        onClick={() => handleNavigation("/")}
       >
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-200">
           <Zap size={24} className="text-white" />
@@ -38,7 +38,7 @@ export default function Navbar() {
 
       {/* Links */}
       <div className="flex items-center gap-1">
-        {navigationItems.map(item => {
+        {navigationItems.map((item) => {
           const IconComponent = item.icon;
           return (
             <button
@@ -46,8 +46,8 @@ export default function Navbar() {
               onClick={() => handleNavigation(item.path)}
               className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                 isActive(item.path)
-                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md'
-                  : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+                  ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md"
+                  : "text-gray-600 hover:text-blue-600 hover:bg-blue-50"
               }`}
             >
               <IconComponent size={16} />
@@ -61,7 +61,7 @@ export default function Navbar() {
       <div className="flex items-center">
         <button
           className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white hover:shadow-lg transition-all duration-200"
-          onClick={() => handleNavigation('/profile')}
+          onClick={() => handleNavigation("/profile")}
         >
           <User size={16} />
         </button>

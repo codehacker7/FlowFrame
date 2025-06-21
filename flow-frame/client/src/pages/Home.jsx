@@ -1,52 +1,30 @@
-import React, { useState } from 'react';
-import { Zap, Lightbulb, Users, BarChart } from 'lucide-react';
-import EpicInputForm from '../components/Epic/EpicInputForm';
-import { useDispatch } from 'react-redux';
-import { fetchAIEpic } from '@/redux/slices/aiEpicSlice';
-import { useNavigate } from 'react-router-dom';
+import React from "react";
+import { Zap, Lightbulb, Users, BarChart } from "lucide-react";
 
 const Home = () => {
-  const [showSuccess, setShowSuccess] = useState(false);
-  const navigate = useNavigate();
-  const dispatch = useDispatch()
-
-  const handleTasksGenerated = async () => {
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 3000);
-    await dispatch(fetchAIEpic()).unwrap();
-    navigate('/tasks'); 
-  };
-
   const features = [
     {
       icon: Lightbulb,
-      title: 'AI Task Generation',
+      title: "AI Task Generation",
       description:
-        'Transform your epic descriptions into detailed, actionable tasks and subtasks automatically using advanced AI.',
+        "Transform your epic descriptions into detailed, actionable tasks and subtasks automatically using advanced AI.",
     },
     {
       icon: Users,
-      title: 'Smart Auto-Assignment',
+      title: "Smart Auto-Assignment",
       description:
-        'Intelligently assign tasks to team members based on their skills, experience, and current workload.',
+        "Intelligently assign tasks to team members based on their skills, experience, and current workload.",
     },
     {
       icon: BarChart,
-      title: 'Cascading Updates',
+      title: "Cascading Updates",
       description:
-        'Update parent tasks and watch subtasks adapt automatically with AI-powered context awareness.',
+        "Update parent tasks and watch subtasks adapt automatically with AI-powered context awareness.",
     },
   ];
 
   return (
-    <div className="min-h-screen">
-      {/* Success Toast */}
-      {showSuccess && (
-        <div className="fixed bottom-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50">
-          Tasks generated successfully!
-        </div>
-      )}
-
+    <div className="max-h-screen">
       <div className="max-w-6xl mx-auto px-4 py-6">
         {/* Hero Section */}
         <div className="text-center mb-16">
@@ -57,7 +35,7 @@ const Home = () => {
           </div>
 
           <h1 className="text-5xl font-bold mb-6 text-gray-900">
-            Transform Ideas into{' '}
+            Transform Ideas into{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-purple-600">
               Action
             </span>
@@ -73,9 +51,6 @@ const Home = () => {
             intelligence.
           </p>
         </div>
-
-        {/* Epic Input Card */}
-        <EpicInputForm onTasksGenerated={handleTasksGenerated} />
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">

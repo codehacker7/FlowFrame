@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
-import { cn } from '../../lib/utils';
-import { ArrowRight } from 'lucide-react';
+import React, { useState } from "react";
+import { cn } from "@/lib/utils.js";
+import { ArrowRight } from "lucide-react";
 
 const EpicInputForm = ({ onTasksGenerated }) => {
-  const [epicDescription, setEpicDescription] = useState('');
+  const [epicDescription, setEpicDescription] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const handleGenerateTasks = async e => {
+  const handleGenerateTasks = async (e) => {
     e.preventDefault();
 
     if (!epicDescription.trim()) {
       alert(
-        'Please enter a description for your epic before generating tasks.'
+        "Please enter a description for your epic before generating tasks.",
       );
       return;
     }
@@ -39,7 +39,7 @@ const EpicInputForm = ({ onTasksGenerated }) => {
             </label>
             <textarea
               value={epicDescription}
-              onChange={e => setEpicDescription(e.target.value)}
+              onChange={(e) => setEpicDescription(e.target.value)}
               placeholder="Tell us about your project in detail. For example: 'Build a comprehensive e-commerce platform with user authentication, product catalog, shopping cart, payment processing, order management, and admin dashboard. Include features for inventory tracking, customer reviews, and analytics...'"
               className="w-full h-48 p-6 rounded-xl border border-gray-300 bg-gray-50 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-base leading-relaxed text-gray-900"
               disabled={isGenerating}
@@ -58,11 +58,11 @@ const EpicInputForm = ({ onTasksGenerated }) => {
             type="submit"
             disabled={isGenerating || !epicDescription.trim()}
             className={cn(
-              'w-full py-4 px-8 rounded-xl font-semibold text-lg transition-all duration-300 flex items-center justify-center gap-3',
-              'focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-lg text-white',
+              "w-full py-4 px-8 rounded-xl font-semibold text-lg transition-all duration-300 flex items-center justify-center gap-3",
+              "focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-lg text-white",
               isGenerating || !epicDescription.trim()
-                ? 'opacity-50 cursor-not-allowed bg-blue-500'
-                : 'hover:scale-[1.02] hover:shadow-xl transform bg-blue-500 hover:bg-blue-600'
+                ? "opacity-50 cursor-not-allowed bg-blue-500"
+                : "hover:scale-[1.02] hover:shadow-xl transform bg-blue-500 hover:bg-blue-600",
             )}
           >
             {isGenerating ? (
