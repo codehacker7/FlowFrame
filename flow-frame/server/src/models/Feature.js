@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { Schema, model, Types } = mongoose;
+const { Schema, Types } = mongoose;
 
 const featureSchema = new Schema(
   {

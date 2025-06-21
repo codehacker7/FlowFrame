@@ -11,7 +11,6 @@ export default function Navbar() {
     { name: 'Home', path: '/', icon: Home },
     { name: 'Tasks', path: '/tasks', icon: CheckSquare },
     { name: 'Boards', path: '/boards', icon: Kanban },
-    { name: 'Sprint', path: '/sprint', icon: Calendar },
   ];
 
   const handleNavigation = path => {

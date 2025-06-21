@@ -156,6 +156,129 @@ export const mockFeatures = [
   },
 ];
 
+export const mockProjectData = {
+  sprints: {
+    1: {
+      id: '1',
+      title: 'Sprint 1',
+      description: 'Authentication and onboarding',
+      featureIds: ['F1', 'F2'],
+      startDate: '2025-05-15',
+      endDate: '2025-05-30',
+    },
+    2: {
+      id: '2',
+      title: 'Sprint 2',
+      description: 'User dashboard and analytics',
+      featureIds: ['F3', 'F4'],
+      startDate: '2025-05-30',
+      endDate: '2025-06-15',
+    },
+  },
+  features: {
+    F1: {
+      id: 'F1',
+      title: 'Login Page',
+      description: 'Responsive login UI with OAuth',
+      priority: 'high',
+      taskIds: ['T1', 'T2'],
+    },
+    F2: {
+      id: 'F2',
+      title: 'Sign-Up Flow',
+      description: 'Sign-up form and validation',
+      priority: 'medium',
+      taskIds: ['T3', 'T4'],
+    },
+    F3: {
+      id: 'F3',
+      title: 'Dashboard UI',
+      description: 'User dashboard components',
+      priority: 'medium',
+      taskIds: ['T5'],
+    },
+    F4: {
+      id: 'F4',
+      title: 'Usage Analytics',
+      description: 'Track and visualize user activity',
+      priority: 'high',
+      taskIds: ['T6', 'T7'],
+    },
+  },
+  tasks: {
+    T1: {
+      id: 'T1',
+      title: 'Design UI',
+      description: 'Responsive layout',
+      estimatedHours: 3,
+      assignee: 'Alice',
+      priority: 'medium',
+      featureId: 'F1',
+      sprintId: '1',
+    },
+    T2: {
+      id: 'T2',
+      title: 'Google OAuth',
+      description: 'Google sign-in',
+      estimatedHours: 2,
+      assignee: 'Bob',
+      priority: 'high',
+      featureId: 'F1',
+      sprintId: '1',
+    },
+    T3: {
+      id: 'T3',
+      title: 'Form Validation',
+      description: 'Yup client-side validation',
+      estimatedHours: 2,
+      assignee: null,
+      priority: 'low',
+      featureId: 'F2',
+      sprintId: '1',
+    },
+    T4: {
+      id: 'T4',
+      title: 'Connect Backend',
+      description: 'Create user API',
+      estimatedHours: 3,
+      assignee: 'Charlie',
+      priority: 'high',
+      featureId: 'F2',
+      sprintId: '1',
+    },
+    T5: {
+      id: 'T5',
+      title: 'Card Layout',
+      description: 'Summary grid layout',
+      estimatedHours: 2,
+      assignee: 'Dana',
+      priority: 'medium',
+      featureId: 'F3',
+      sprintId: '2',
+    },
+    T6: {
+      id: 'T6',
+      title: 'Tracking Events',
+      description: 'Analytics backend',
+      estimatedHours: 4,
+      assignee: 'Erik',
+      priority: 'high',
+      featureId: 'F4',
+      sprintId: '2',
+    },
+    T7: {
+      id: 'T7',
+      title: 'Charts',
+      description: 'Usage charts with Chart.js',
+      estimatedHours: 3,
+      assignee: null,
+      priority: 'medium',
+      featureId: 'F4',
+      sprintId: '2',
+    },
+  },
+};
+
 export const mockDevelopers = [
   {
     id: '1',
@@ -207,21 +330,6 @@ export const mockDevelopers = [
   },
 ];
 
-export const getFeaturesBySprint = sprintId =>
-  mockFeatures.filter(f => f.sprintId === sprintId);
-
-export const getSprintStatusColor = status => {
-  switch (status) {
-    case 'active':
-      return 'bg-blue-100 text-blue-800';
-    case 'completed':
-      return 'bg-green-100 text-green-800';
-    case 'planning':
-      return 'bg-purple-100 text-purple-800';
-    default:
-      return 'bg-gray-100 text-gray-800';
-  }
-};
 
 export const getPriorityColor = priority => {
   switch (priority) {

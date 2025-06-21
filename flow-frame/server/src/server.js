@@ -1,10 +1,11 @@
 const express = require('express');
-const cors = require('cors'); 
 const connectDB = require('./config/database');
+const cors = require('cors');
 require('dotenv').config();
 
 
 const app = express();
+app.use(cors());
 connectDB();
 
 app.use(express.json());

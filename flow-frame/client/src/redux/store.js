@@ -1,9 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit';
-import projectReducer from './projectSlice'; // this is the unified slice you posted
+import projectReducer from './slices/projectSlice';
+import aiEpicReducer from "./slices/aiEpicSlice"
 
 const store = configureStore({
   reducer: {
-    project: projectReducer, // everything under project.data
+    project: projectReducer,
+    aiEpic: aiEpicReducer,
   },
 });
 

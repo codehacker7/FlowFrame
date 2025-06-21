@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { Schema, model, Types } = mongoose;
+const { Schema, Types } = mongoose;
 
 const taskSchema = new Schema(
   {
@@ -7,7 +7,7 @@ const taskSchema = new Schema(
     description: { type: String, default: '' },
     estimatedHours: { type: Number, min: 0 },
     assignee: { type: String, default: null },
-
+      status: { type: String, default: 'todo' },
     priority: {
       type: String,
       enum: ['low', 'medium', 'high'],

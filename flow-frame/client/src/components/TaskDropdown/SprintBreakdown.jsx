@@ -1,28 +1,26 @@
 import React from 'react';
 import SprintBreakdownHeader from './SprintBreakdownHeader';
 import SprintCard from './SprintCard';
+import { useSelector } from 'react-redux';
 
 const SprintBreakdown = ({
-  sprints,
-  features,
   expandedSprints,
   expandedFeatures,
   selectedApprovals,
   onToggleSprintExpansion,
   onToggleFeatureExpansion,
   onApprovalChange,
-  onFeatureEdit,
-  onTaskEdit,
   onAutoAssignTask,
   onExpandAll,
   onCollapseAll,
   onApproveSelected,
   onApproveAll,
-  getFeaturesBySprint,
   getTicketNumber,
   getPriorityColor,
-  getSprintStatusColor,
+  openModal,
 }) => {
+  const { sprints } = useSelector(state => state.aiEpic.data);
+
   return (
     <>
       <SprintBreakdownHeader
@@ -31,30 +29,26 @@ const SprintBreakdown = ({
         onCollapseAll={onCollapseAll}
         onApproveSelected={onApproveSelected}
         onApproveAll={onApproveAll}
+        openModal={openModal}
       />
 
       {/* Sprint List */}
       <div className="space-y-6">
-        {sprints.map((sprint) => {
-          const sprintFeatures = getFeaturesBySprint(sprint.id);
-
+        {Object.values(sprints).map(sprint => {
           return (
             <SprintCard
               key={sprint.id}
-              sprint={sprint}
-              sprintFeatures={sprintFeatures}
+              sprintId={sprint.id}
               expandedSprints={expandedSprints}
               expandedFeatures={expandedFeatures}
               selectedApprovals={selectedApprovals}
               onToggleSprintExpansion={onToggleSprintExpansion}
               onToggleFeatureExpansion={onToggleFeatureExpansion}
+              openModal={openModal}
               onApprovalChange={onApprovalChange}
-              onFeatureEdit={onFeatureEdit}
-              onTaskEdit={onTaskEdit}
               onAutoAssignTask={onAutoAssignTask}
               getTicketNumber={getTicketNumber}
               getPriorityColor={getPriorityColor}
-              getSprintStatusColor={getSprintStatusColor}
             />
           );
         })}

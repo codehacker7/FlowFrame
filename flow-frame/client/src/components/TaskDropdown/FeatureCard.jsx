@@ -1,27 +1,73 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import {
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  Edit3,
-  MoreHorizontal,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, Edit3 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import TaskCard from './TaskCard';
+import { useDispatch, useSelector } from 'react-redux';
+import EditTaskModal, {
+  ModalMode,
+  ModalType,
+} from '@/components/TaskDropdown/EditTaskModal.jsx';
+import {
+  deleteFeatureById,
+  updateFeatureById,
+} from '@/redux/slices/aiEpicSlice.js';
+import { toast } from '@/hooks/use-toast.jsx';
 
 const FeatureCard = ({
-  feature,
+  sprintId,
+  featureId,
   expandedFeatures,
   selectedApprovals,
   onToggleExpansion,
   onApprovalChange,
-  onFeatureEdit,
-  onTaskEdit,
   onAutoAssignTask,
   getTicketNumber,
   getPriorityColor,
+  openModal,
 }) => {
+  const feature = useSelector(state => state.aiEpic.data.features[featureId]);
+  const tasks = useSelector(state => state.aiEpic.data.tasks);
+  const currentFeatureSprintTasks = feature.taskIds
+    .map(taskId => tasks[taskId])
+    .filter(task => task.sprintId === sprintId);
+
+  let estimatedFeatureHours = 0;
+
+  currentFeatureSprintTasks.forEach(task => {
+    estimatedFeatureHours += task.estimatedHours;
+  });
+
+  const dispatch = useDispatch();
+
+  const onFeatureEdit = feature => {
+    openModal(EditTaskModal, {
+      item: feature,
+      type: ModalType.FEATURE,
+      mode: ModalMode.EDIT,
+      onSave: (updateItemId, updatedItem) => {
+        dispatch(updateFeatureById({ id: updateItemId, updates: updatedItem }));
+        toast({
+          title: 'Feature updated',
+          description: `Feature "${updatedItem.title}" has been updated successfully.`,
+        });
+      },
+      onDelete: itemId => {
+        dispatch(deleteFeatureById({ featureId: itemId, sprintId }));
+        toast({
+          title: 'Feature deleted',
+          description: `Feature has been deleted.`,
+          variant: 'destructive',
+        });
+      },
+      selectedProject: {
+        id: 'project-1',
+        name: 'Current Project',
+        color: 'bg-blue-500',
+      },
+    });
+  };
+
   return (
     <div className="space-y-3">
       <div
@@ -37,9 +83,8 @@ const FeatureCard = ({
         <div className="flex items-start gap-4">
           <div className="mt-1">
             <Checkbox
-              checked={selectedApprovals.has(feature.id) || feature.isApproved}
-              onCheckedChange={checked => onApprovalChange(feature.id, checked)}
-              disabled={feature.isApproved}
+              checked={selectedApprovals.features.has(feature.id)}
+              onCheckedChange={checked => onApprovalChange(feature.id, checked, 'feature')}
             />
           </div>
 
@@ -88,7 +133,7 @@ const FeatureCard = ({
                   <span className="flex items-center gap-1 text-sm">
                     <Clock size={14} />
                     <span style={{ color: 'var(--color-text)' }}>
-                      {feature.estimatedHours}h estimated
+                      {estimatedFeatureHours}h estimated
                     </span>
                   </span>
                   {feature.assignee && (
@@ -109,9 +154,8 @@ const FeatureCard = ({
                           : 'bg-green-100 text-green-800'
                     )}
                   >
-                    {feature.priority.toUpperCase()}
+                    {feature.priority?.toUpperCase()}
                   </span>
-                
                 </div>
               </div>
 
@@ -123,25 +167,21 @@ const FeatureCard = ({
                 >
                   <Edit3 size={16} style={{ color: 'var(--color-primary)' }} />
                 </button>
-
-                <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                  <MoreHorizontal size={16} />
-                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {expandedFeatures.has(feature.id) && feature.tasks && (
+      {expandedFeatures.has(feature.id) && feature.taskIds && (
         <div className="ml-12 space-y-3">
-          {feature.tasks.map(task => (
+          {currentFeatureSprintTasks.map(task => (
             <TaskCard
               key={task.id}
-              task={task}
+              taskId={task.id}
               selectedApprovals={selectedApprovals}
+              openModal={openModal}
               onApprovalChange={onApprovalChange}
-              onTaskEdit={onTaskEdit}
               onAutoAssignTask={onAutoAssignTask}
               getTicketNumber={getTicketNumber}
             />

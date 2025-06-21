@@ -1,6 +1,13 @@
 import React from 'react';
-import { ListEnd, ListCollapse } from 'lucide-react';
-import { Button } from "@/components/ui/button";
+import { ListEnd, ListCollapse, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import EditTaskModal, {
+  ModalMode,
+  ModalType,
+} from '@/components/TaskDropdown/EditTaskModal.jsx';
+import { addTask } from '@/redux/slices/aiEpicSlice.js';
+import { toast } from '@/hooks/use-toast.jsx';
+import { useDispatch } from 'react-redux';
 
 const SprintBreakdownHeader = ({
   selectedApprovals,
@@ -8,11 +15,36 @@ const SprintBreakdownHeader = ({
   onCollapseAll,
   onApproveSelected,
   onApproveAll,
+  openModal,
 }) => {
+  const dispatch = useDispatch();
+
+  const handleTaskCreate = () => {
+    openModal(EditTaskModal, {
+      type: ModalType.TASK,
+      mode: ModalMode.CREATE,
+      onSave: (itemId, task) => {
+        dispatch(addTask(task));
+        toast({
+          title: 'Feature updated',
+          description: `Task has been created successfully.`,
+        });
+      },
+      selectedProject: {
+        id: 'project-1',
+        name: 'Current Project',
+        color: 'bg-blue-500',
+      },
+    });
+  };
+
   return (
     <div className="mb-6 flex items-center justify-between">
       <div className="flex items-center gap-3">
-        <h2 className="text-xl font-semibold" style={{ color: 'var(--color-text)' }}>
+        <h2
+          className="text-xl font-semibold"
+          style={{ color: 'var(--color-text)' }}
+        >
           Sprint Breakdown
         </h2>
         <div className="flex items-center gap-2">
@@ -40,10 +72,18 @@ const SprintBreakdownHeader = ({
       <div className="flex items-center gap-3">
         <Button
           variant="outline"
-          onClick={onApproveSelected}
-          disabled={selectedApprovals.size === 0}
+          onClick={handleTaskCreate}
+          className="flex items-center gap-2"
         >
-          Approve Selected ({selectedApprovals.size})
+          <Plus size={16} />
+          Create New Task
+        </Button>
+        <Button
+          variant="outline"
+          onClick={onApproveSelected}
+          disabled={selectedApprovals.tasks.size === 0}
+        >
+          Approve Selected ({selectedApprovals.tasks.size || 0})
         </Button>
         <Button
           onClick={onApproveAll}

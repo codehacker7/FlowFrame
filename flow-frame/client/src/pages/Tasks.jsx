@@ -1,35 +1,62 @@
-import React, { useState } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import SprintBreakdown from '@/components/TaskDropdown/SprintBreakdown';
-import EditTaskModal from '../components/TaskDropdown/EditTaskModal';
+import React, { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import SprintBreakdown from "@/components/TaskDropdown/SprintBreakdown";
+import { useDispatch, useSelector } from "react-redux";
 import {
-  mockSprints,
-  mockFeatures,
   mockDevelopers,
-  getFeaturesBySprint,
-  getSprintStatusColor,
   getPriorityColor,
   getTicketNumber,
-} from '../data/staticData';
+} from "../data/staticData";
+import { Portal } from "@radix-ui/react-portal";
+import { createProject } from "@/redux/slices/projectSlice.js";
+import { useNavigate } from "react-router-dom";
 
 const Tasks = () => {
-  const [features, setFeatures] = useState(mockFeatures);
+  const { sprints, features, tasks } = useSelector(
+    (state) => state.aiEpic.data,
+  );
+
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const [expandedFeatures, setExpandedFeatures] = useState(
+    new Set(Object.keys(features)),
+  );
+  const [expandedSprints, setExpandedSprints] = useState(
+    new Set(Object.keys(sprints)),
+  );
+
+  const [ModalComponent, setModalComponent] = useState(null);
+  const [modalProps, setModalProps] = useState({});
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isFeatureModal, setIsFeatureModal] = useState(false);
-  const [selectedItem, setSelectedItem] = useState(null);
-  const [expandedFeatures, setExpandedFeatures] = useState(new Set(['T1']));
-  const [expandedSprints, setExpandedSprints] = useState(new Set([1]));
-  const [selectedParentFeature, setSelectedParentFeature] = useState(null);
-  const [selectedApprovals, setSelectedApprovals] = useState(new Set());
+
+  const openModal = (Component, props = {}) => {
+    setModalComponent(() => Component);
+    setModalProps(props);
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setModalComponent(null);
+    setModalProps({});
+  };
+
+  const [selectedApprovals, setSelectedApprovals] = useState({
+    sprints: new Set(),
+    features: new Set(),
+    tasks: new Set(),
+  });
+
   const { toast } = useToast();
 
-  const toggleFeatureExpansion = featureId => {
+  const toggleFeatureExpansion = (featureId) => {
     const updated = new Set(expandedFeatures);
     updated.has(featureId) ? updated.delete(featureId) : updated.add(featureId);
     setExpandedFeatures(updated);
   };
 
-  const toggleSprintExpansion = sprintId => {
+  const toggleSprintExpansion = (sprintId) => {
     const updated = new Set(expandedSprints);
     updated.has(sprintId) ? updated.delete(sprintId) : updated.add(sprintId);
     setExpandedSprints(updated);
@@ -41,225 +68,161 @@ const Tasks = () => {
   };
 
   const expandAll = () => {
-    setExpandedFeatures(new Set(features.map(f => f.id)));
-    setExpandedSprints(new Set(mockSprints.map(s => s.id)));
+    setExpandedFeatures(new Set(Object.keys(features)));
+    setExpandedSprints(new Set(Object.keys(sprints)));
   };
 
   const autoAssignTask = () => {
     const dev = mockDevelopers.reduce((a, b) =>
-      a.currentWorkload < b.currentWorkload ? a : b
+      a.currentWorkload < b.currentWorkload ? a : b,
     );
     toast({
-      title: 'Task auto-assigned',
+      title: "Task auto-assigned",
       description: `Task assigned to ${dev.name} based on current workload and skills.`,
     });
   };
 
-  const handleFeatureEdit = feature => {
-    setSelectedItem(feature);
-    setIsFeatureModal(true);
-    setIsModalOpen(true);
-  };
+  const handleApprovalChange = (id, checked, type) => {
+    const updated = {
+      sprints: new Set(selectedApprovals.sprints),
+      features: new Set(selectedApprovals.features),
+      tasks: new Set(selectedApprovals.tasks),
+    };
 
-  const handleTaskEdit = task => {
-    setSelectedItem(task);
-    setIsFeatureModal(false);
-    const parentFeature = features.find(f => f.id === task.parentFeatureId);
-    setSelectedParentFeature(parentFeature || null);
-    setIsModalOpen(true);
-  };
+    if (type === "feature") {
+      const feature = features[id];
+      const sprintIdsFromTasks = new Set();
 
-  const handleItemSave = updatedItem => {
-    if (isFeatureModal) {
-      const updatedFeature = updatedItem;
-      setFeatures(prevFeatures =>
-        prevFeatures.map(feature =>
-          feature.id === updatedFeature.id ? updatedFeature : feature
-        )
-      );
-      toast({
-        title: 'Feature updated',
-        description: `Feature "${updatedFeature.title}" has been updated successfully.`,
+      feature?.taskIds?.forEach((taskId) => {
+        const task = tasks[taskId];
+        if (task?.sprintId) sprintIdsFromTasks.add(task.sprintId);
       });
-    } else {
-      const updatedTask = updatedItem;
-      setFeatures(prevFeatures =>
-        prevFeatures.map(feature =>
-          feature.tasks
-            ? {
-                ...feature,
-                tasks: feature.tasks.map(task =>
-                  task.id === updatedTask.id ? updatedTask : task
-                ),
-              }
-            : feature
-        )
-      );
-      toast({
-        title: 'Task updated',
-        description: `Task "${updatedTask.title}" has been updated successfully.`,
-      });
-    }
 
-    setIsModalOpen(false);
-    setSelectedItem(null);
-    setSelectedParentFeature(null);
-  };
-
-  const handleItemDelete = itemId => {
-    if (isFeatureModal) {
-      const featureToDelete = features.find(f => f.id === itemId);
-      setFeatures(prevFeatures =>
-        prevFeatures.filter(feature => feature.id !== itemId)
-      );
-      toast({
-        title: 'Feature deleted',
-        description: `Feature "${featureToDelete?.title}" has been deleted.`,
-        variant: 'destructive',
-      });
-    } else {
-      const task = features
-        .flatMap(f => f.tasks || [])
-        .find(t => t.id === itemId);
-      setFeatures(prevFeatures =>
-        prevFeatures.map(feature => ({
-          ...feature,
-          tasks: feature.tasks?.filter(task => task.id !== itemId),
-        }))
-      );
-      toast({
-        title: 'Task deleted',
-        description: `Task "${task?.title}" has been deleted.`,
-        variant: 'destructive',
-      });
-    }
-
-    setIsModalOpen(false);
-    setSelectedItem(null);
-    setSelectedParentFeature(null);
-  };
-
-  const handleApprovalChange = (id, checked) => {
-    const feature = features.find(f => f.id === id);
-    const task = features.flatMap(f => f.tasks || []).find(t => t.id === id);
-    const newSelected = new Set(selectedApprovals);
-
-    if (checked) {
-      newSelected.add(id);
-      if (feature) feature.tasks?.forEach(t => newSelected.add(t.id));
-      if (task) {
-        const parent = features.find(f => f.tasks?.some(t => t.id === id));
-        if (parent) newSelected.add(parent.id);
+      if (checked) {
+        updated.features.add(id);
+        feature?.taskIds?.forEach((taskId) => updated.tasks.add(taskId));
+        sprintIdsFromTasks.forEach((sid) => updated.sprints.add(sid));
+      } else {
+        updated.features.delete(id);
+        feature?.taskIds?.forEach((taskId) => updated.tasks.delete(taskId));
+        sprintIdsFromTasks.forEach((sid) => {
+          const stillHasFeatureInSprint = Object.values(features).some(
+            (f) =>
+              f.taskIds?.some((tid) => tasks[tid]?.sprintId === sid) &&
+              updated.features.has(f.id),
+          );
+          if (!stillHasFeatureInSprint) updated.sprints.delete(sid);
+        });
       }
-    } else {
-      newSelected.delete(id);
-      if (feature) feature.tasks?.forEach(t => newSelected.delete(t.id));
-      if (task) {
-        const parent = features.find(f => f.tasks?.some(t => t.id === id));
-        if (
-          parent &&
-          !parent.tasks?.some(t => t.id !== id && newSelected.has(t.id))
-        ) {
-          newSelected.delete(parent.id);
-        }
+    } else if (type === "task") {
+      const task = tasks[id];
+      const sprintId = task?.sprintId;
+      const featureId = task?.featureId;
+
+      if (checked) {
+        updated.tasks.add(id);
+        if (featureId) updated.features.add(featureId);
+        if (sprintId) updated.sprints.add(sprintId);
+      } else {
+        updated.tasks.delete(id);
+
+        const stillHasTaskInFeature = Object.values(tasks).some(
+          (t) => t.featureId === featureId && updated.tasks.has(t.id),
+        );
+        if (!stillHasTaskInFeature) updated.features.delete(featureId);
+
+        const stillHasTaskInSprint = Object.values(tasks).some(
+          (t) => t.sprintId === sprintId && updated.tasks.has(t.id),
+        );
+        if (!stillHasTaskInSprint) updated.sprints.delete(sprintId);
       }
     }
-    setSelectedApprovals(newSelected);
+
+    setSelectedApprovals(updated);
   };
 
-  const handleApproveAll = () => {
-    const allIds = features.flatMap(f => [
-      f.id,
-      ...(f.tasks?.map(t => t.id) || []),
-    ]);
-    setSelectedApprovals(new Set(allIds));
-    setFeatures(prev =>
-      prev.map(f => ({
-        ...f,
-        isApproved: true,
-        tasks: f.tasks?.map(t => ({ ...t, isApproved: true })),
-      }))
-    );
+  const handleApproveAll = async () => {
+    const updated = {
+      sprints: new Set(),
+      features: new Set(),
+      tasks: new Set(),
+    };
+
+    Object.entries(features).forEach(([fid, f]) => {
+      updated.features.add(fid);
+      f.taskIds?.forEach((tid) => {
+        updated.tasks.add(tid);
+        const sprintId = tasks[tid]?.sprintId;
+        if (sprintId) updated.sprints.add(sprintId);
+      });
+    });
+
+    await dispatch(createProject(updated)).unwrap();
+    navigate("/boards");
+
     toast({
-      title: 'All features approved',
-      description: 'All features and tasks approved.',
+      title: "All features approved",
+      description: "All features and tasks approved.",
     });
   };
 
-  const handleApproveSelected = () => {
-    if (!selectedApprovals.size) {
+  const handleApproveSelected = async () => {
+    if (selectedApprovals.tasks.size === 0) {
       toast({
-        title: 'No items selected',
-        description: 'Select items to approve.',
-        variant: 'destructive',
+        title: "No tasks selected",
+        description: "Select items to approve.",
+        variant: "destructive",
       });
       return;
     }
-    setFeatures(prev =>
-      prev.map(f => {
-        const isSelected = selectedApprovals.has(f.id);
-        return {
-          ...f,
-          isApproved: isSelected || f.isApproved,
-          tasks: f.tasks?.map(t => ({
-            ...t,
-            isApproved:
-              selectedApprovals.has(t.id) || isSelected || t.isApproved,
-          })),
-        };
-      })
-    );
+    await dispatch(createProject(selectedApprovals)).unwrap();
+    navigate("/boards");
+
     toast({
-      title: 'Selected items approved',
-      description: `${selectedApprovals.size} items approved.`,
+      title: "Selected items approved",
+      description: `${selectedApprovals.tasks.size} items approved.`,
     });
-    setSelectedApprovals(new Set());
+
+    setSelectedApprovals({
+      sprints: new Set(),
+      features: new Set(),
+      tasks: new Set(),
+    });
   };
 
   return (
     <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <SprintBreakdown
-          sprints={mockSprints}
-          features={features}
-          expandedSprints={expandedSprints}
-          expandedFeatures={expandedFeatures}
-          selectedApprovals={selectedApprovals}
-          onToggleSprintExpansion={toggleSprintExpansion}
-          onToggleFeatureExpansion={toggleFeatureExpansion}
-          onApprovalChange={handleApprovalChange}
-          onFeatureEdit={handleFeatureEdit}
-          onTaskEdit={handleTaskEdit}
-          onAutoAssignTask={autoAssignTask}
-          onExpandAll={expandAll}
-          onCollapseAll={collapseAll}
-          onApproveSelected={handleApproveSelected}
-          onApproveAll={handleApproveAll}
-          getFeaturesBySprint={getFeaturesBySprint}
-          getTicketNumber={getTicketNumber}
-          getPriorityColor={getPriorityColor}
-          getSprintStatusColor={getSprintStatusColor}
-        />
+        {sprints && features && tasks && (
+          <>
+            <SprintBreakdown
+              expandedSprints={expandedSprints}
+              expandedFeatures={expandedFeatures}
+              openModal={openModal}
+              selectedApprovals={selectedApprovals}
+              onToggleSprintExpansion={toggleSprintExpansion}
+              onToggleFeatureExpansion={toggleFeatureExpansion}
+              onApprovalChange={handleApprovalChange}
+              onAutoAssignTask={autoAssignTask}
+              onExpandAll={expandAll}
+              onCollapseAll={collapseAll}
+              onApproveSelected={handleApproveSelected}
+              onApproveAll={handleApproveAll}
+              getTicketNumber={getTicketNumber}
+              getPriorityColor={getPriorityColor}
+            />
 
-        <EditTaskModal
-          isOpen={isModalOpen}
-          item={selectedItem}
-          isFeatureModal={isFeatureModal}
-          mode="edit"
-          onClose={() => {
-            setIsModalOpen(false);
-            setSelectedItem(null);
-            setSelectedParentFeature(null);
-          }}
-          onSave={handleItemSave}
-          onDelete={handleItemDelete}
-          selectedProject={{
-            id: 'project-1',
-            name: 'Current Project',
-            color: 'bg-blue-500',
-          }}
-          parentFeature={selectedParentFeature}
-        />
+            {isModalOpen && ModalComponent && (
+              <Portal>
+                <ModalComponent
+                  {...modalProps}
+                  isOpen={isModalOpen}
+                  onClose={closeModal}
+                />
+              </Portal>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
