@@ -5,9 +5,9 @@ import axios from "@/api/axios.js";
 
 export const fetchProjectData = createAsyncThunk(
   "project/fetchData",
-  async () => {
-    const res = await axios.get(`/api/project`);
-    return res.data;
+  async (_, thunkAPI) => {
+    const { aiEpic } = thunkAPI.getState();
+    return aiEpic?.data || {};
   },
 );
 
@@ -71,7 +71,17 @@ const projectSlice = createSlice({
       tasks: {},
     },
   },
-  reducers: {},
+  reducers: {
+    updateTaskStatus: (state, action) => {
+      const { id, status } = action.payload;
+      const task = state.data.tasks?.[id];
+      if (task) {
+        task.status = status;
+      } else {
+        console.warn(`Task with id ${id} not found`);
+      }
+    },
+  },
   extraReducers: (builder) => {
     builder
 
@@ -81,15 +91,9 @@ const projectSlice = createSlice({
         console.log("raw is ", raw);
 
         state.data = {
-          _id: raw._id,
-          name: "name",
-          sprints: Object.fromEntries(
-            (raw.sprintIds || []).map((s) => [s._id, s]),
-          ),
-          features: Object.fromEntries(
-            (raw.featureIds || []).map((f) => [f._id, f]),
-          ),
-          tasks: Object.fromEntries((raw.taskIds || []).map((t) => [t._id, t])),
+          sprints: raw.sprints || {},
+          features: raw.features || {},
+          tasks: raw.tasks || {},
         };
       })
       // ----- CREATE PROJECT -----
@@ -188,3 +192,4 @@ const projectSlice = createSlice({
 });
 
 export default projectSlice.reducer;
+export const { updateTaskStatus } = projectSlice.actions;
