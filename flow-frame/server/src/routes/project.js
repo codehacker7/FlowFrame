@@ -254,6 +254,7 @@ router.post(
                     priority: task.priority || 'medium',
                     featureId: task.featureId,
                     sprintId: task.sprintId,
+                    status: task.status,
                 };
             }
 

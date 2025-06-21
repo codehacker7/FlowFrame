@@ -35,6 +35,7 @@ const taskSubSchema = new Schema(
     },
     featureId: { type: String, required: true },
     sprintId: { type: String, required: true },
+    status: { type: String, required: true },
   },
   { _id: false }
 );

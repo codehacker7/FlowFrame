@@ -5,9 +5,9 @@ import axios from "@/api/axios.js";
 
 export const fetchProjectData = createAsyncThunk(
   "project/fetchData",
-  async (_, thunkAPI) => {
-    const { aiEpic } = thunkAPI.getState();
-    return aiEpic?.data || {};
+  async () => {
+    const res = await axios.get(`/api/project`);
+    return res.data;
   },
 );
 
@@ -31,8 +31,9 @@ export const createProject = createAsyncThunk(
       ),
       tasks: Object.fromEntries([...tasks].map((id) => [id, allTasks[id]])),
     };
-
+    console.log(payload);
     const res = await axios.post("/api/project", payload);
+    console.log(res.data);
     return res.data;
   },
 );
