@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import SprintBreakdown from "@/components/TaskDropdown/SprintBreakdown";
 import { useDispatch, useSelector } from "react-redux";
@@ -15,6 +15,17 @@ const Tasks = () => {
   const { sprints, features, tasks } = useSelector(
     (state) => state.aiEpic.data,
   );
+
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) {
+      const offset = 80; // height of your fixed navbar
+      const top = el.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top, behavior: "smooth" });
+    }
+  }, []);
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -191,9 +202,9 @@ const Tasks = () => {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" ref={scrollRef}>
       <div className="max-w-6xl mx-auto px-4 py-8">
-        {sprints && features && tasks && (
+        {Object.keys(sprints).length > 0 && (
           <>
             <SprintBreakdown
               expandedSprints={expandedSprints}

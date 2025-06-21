@@ -23,7 +23,7 @@ const allowedTaskFields = [
 const aiEpicSlice = createSlice({
   name: "aiEpic",
   initialState: {
-    data: null,
+    data: { sprints: {}, features: {}, tasks: {} },
     loading: false,
     error: null,
   },

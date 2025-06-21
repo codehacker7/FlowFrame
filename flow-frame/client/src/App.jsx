@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Layout/Navbar.jsx";
 import Home from "./pages/Home.jsx";
 import Boards from "./pages/Boards.jsx";
-import Tasks from "./pages/Tasks.jsx";
+import Epic from "@/pages/Epic.jsx";
 
 function App() {
   return (
@@ -15,7 +15,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/boards" element={<Boards />} />
-            <Route path="/tasks" element={<Tasks />} />
+            <Route path={"/epic-generator"} element={<Epic />} />
             <Route
               path="/dashboard"
               element={
