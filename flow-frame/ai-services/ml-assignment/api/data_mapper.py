@@ -1,0 +1,134 @@
+import httpx
+import structlog
+import pandas as pd
+import os
+import sys
+from typing import List, Dict, Optional
+
+# Add parent directory to path for imports
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from utils.config import Config
+
+logger = structlog.get_logger()
+
+class ProjectDataMapper:
+    """
+    Data mapper to interface with Node.js MERN backend
+    Handles data transformation between Node.js and Python ML service
+    """
+    
+    def __init__(self, api_base_url: str = None):
+        self.api_base_url = api_base_url or Config.MERN_API_BASE_URL
+        self.client = httpx.AsyncClient(timeout=30.0)
+    
+    async def fetch_team_members(self) -> List[Dict]:
+        """
+        Fetch users from Node.js auth system and map to ML format
+        """
+        try:
+            # Test connection to Node.js backend
+            response = await self.client.get(f"{self.api_base_url}/api/hello")
+            
+            if response.status_code == 200:
+                logger.info("Successfully connected to Node.js backend")
+                
+                # For now, return mock data structure
+                # In future steps, this will fetch real user data
+                return [
+                    {
+                        "id": "test_user_1",
+                        "name": "Test User",
+                        "email": "test@example.com",
+                        "skills": ["React", "Node.js"],
+                        "role": "frontend",
+                        "current_workload": 3,
+                        "max_capacity": 8,
+                        "availability": True
+                    }
+                ]
+            else:
+                logger.error("Failed to connect to Node.js backend", status=response.status_code)
+                return []
+                
+        except Exception as e:
+            logger.error("Error connecting to Node.js backend", error=str(e))
+            return []
+    
+    def load_local_users(self) -> List[Dict]:
+        """
+        Load users from local CSV file for testing
+        Uses the existing users.csv data
+        """
+        try:
+            csv_path = os.path.join(os.path.dirname(__file__), "..", "data", "users.csv")
+            
+            if os.path.exists(csv_path):
+                df = pd.read_csv(csv_path)
+                users = []
+                
+                for _, row in df.iterrows():
+                    # Parse skills from description
+                    skills = self._extract_skills(row.get('skill_description', ''))
+                    
+                    users.append({
+                        "id": row['_id'],
+                        "name": row['name'],
+                        "email": row['email'],
+                        "role": row['role'],
+                        "skills": skills,
+                        "current_workload": row.get('current_workload', 0),
+                        "max_capacity": 8,  # Default capacity
+                        "availability": True,
+                        "experience_level": self._determine_experience_level(row.get('past_issues_solved', ''))
+                    })
+                
+                logger.info(f"Loaded {len(users)} users from CSV")
+                return users
+            else:
+                logger.warning("Users CSV file not found")
+                return []
+                
+        except Exception as e:
+            logger.error("Error loading users from CSV", error=str(e))
+            return []
+    
+    def _extract_skills(self, skill_description: str) -> List[str]:
+        """Extract skill keywords from skill description"""
+        if not skill_description or skill_description == 'nan':
+            return []
+        
+        # Simple keyword extraction
+        common_skills = [
+            'React', 'Node.js', 'JavaScript', 'Python', 'Django', 'Express',
+            'MongoDB', 'MySQL', 'UI/UX', 'Design', 'Testing', 'Selenium',
+            'Java', 'Spring Boot', 'Project Management', 'Agile', 'Scrum',
+            'Adobe XD', 'Sketch', 'Figma', 'REST APIs'
+        ]
+        
+        found_skills = []
+        description_lower = skill_description.lower()
+        
+        for skill in common_skills:
+            if skill.lower() in description_lower:
+                found_skills.append(skill)
+        
+        return found_skills
+    
+    def _determine_experience_level(self, past_issues: str) -> str:
+        """Determine experience level based on past issues solved"""
+        if not past_issues or past_issues == 'nan' or past_issues == '[]':
+            return 'junior'
+        
+        # Count issues (simplified)
+        issue_count = past_issues.count("',")
+        
+        if issue_count >= 4:
+            return 'senior'
+        elif issue_count >= 2:
+            return 'mid'
+        else:
+            return 'junior'
+    
+    async def close(self):
+        """Close HTTP client"""
+        await self.client.aclose()
