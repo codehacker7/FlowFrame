@@ -56,12 +56,6 @@ logs/
 .coverage
 htmlcov/
 
-# FastAPI/Uvicorn
-# (pytest cache already covered above)
-
-# Test files
-test_step1.py
-
 # ML/Data (for future steps)
 models/checkpoints/
 data/temp/

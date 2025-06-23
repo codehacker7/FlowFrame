@@ -17,9 +17,16 @@ const userSchema = new mongoose.Schema(
     },
     password: { type: String, required: true, minlength: 6 },
     roles: { type: [String], default: [DEFAULT_ROLE] },
-    skill_description: String,
+    skills: [String], // Technical skills list
     past_issues_solved: [String],
-    current_workload: Number,
+    current_workload: { type: Number, default: 0 },
+    max_capacity: { type: Number, default: 8 },
+    availability: { type: Boolean, default: true },
+    experience_level: { 
+      type: String, 
+      enum: ['junior', 'mid', 'senior'], 
+      default: 'junior' 
+    },
     created_at: { type: Date, default: Date.now },
   },
   { timestamps: true, toJSON: { getters: true, virtuals: false } }

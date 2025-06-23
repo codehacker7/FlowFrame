@@ -55,8 +55,6 @@ python main.py
 ### 4. Verify Setup
 
 ```bash
-# Test imports and basic functionality
-python test_step1.py
 
 # Manual health check
 curl http://localhost:8001/health
@@ -69,12 +67,104 @@ curl http://localhost:8001/health
 - `GET /health` - Health check
 - `GET /status` - Detailed service status
 - `GET /` - Service information
+- `GET /model-status` - ML model status and configuration
 
-### Available in Future Steps
+### ✨ ML Assignment Endpoints (Step 2 Complete)
 
-- `POST /assign-task` - Assign single task (Step 2+)
-- `POST /assign-sprint` - Bulk assign sprint (Step 2+)
-- `GET /team-analytics` - Team insights (Step 2+)
+- `POST /assign-task` - **Assign single task using ML algorithm**
+- `POST /assign-sprint` - **Bulk assign sprint tasks**
+
+#### Example: Single Task Assignment
+
+```bash
+curl -X POST http://localhost:8001/assign-task \
+  -H "Content-Type: application/json" \
+  -d '{
+    "task": {
+      "id": "task-123",
+      "title": "Build React authentication component",
+      "description": "Create a secure login form using React hooks and JWT tokens",
+      "priority": "high",
+      "estimated_hours": 6
+    }
+  }'
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "message": "Task assigned successfully using ML algorithm",
+  "assigned_to": {
+    "member_id": "user-456",
+    "name": "Alice Johnson",
+    "email": "alice@flowframe.com",
+    "confidence_score": 0.847
+  },
+  "assignment_reasoning": {
+    "skill_match": 0.692,
+    "workload_availability": 0.875,
+    "experience_fit": 0.8,
+    "priority_alignment": 0.9
+  },
+  "top_candidates": [
+    {
+      "member_id": "user-456",
+      "name": "Alice Johnson",
+      "confidence_score": 0.847,
+      "reasoning": "Skills: 0.69, Workload: 0.88, Experience: 0.80"
+    },
+    {
+      "member_id": "user-789",
+      "name": "Bob Chen",
+      "confidence_score": 0.734,
+      "reasoning": "Skills: 0.45, Workload: 0.95, Experience: 0.85"
+    }
+  ]
+}
+```
+
+## 🔬 Step 2: Core ML Algorithm Features
+
+### ✅ Implemented Features
+
+- **🧠 Semantic Text Analysis**: Uses sentence-transformers for task description embeddings
+- **🎯 Skill Matching**: Cosine similarity between task requirements and developer skills
+- **⚖️ Workload Balancing**: Dynamic consideration of current assignments and capacity
+- **📈 Experience Alignment**: Priority-experience matching for optimal task distribution
+- **🏆 Confidence Scoring**: Weighted scoring system with explainable reasoning
+- **👥 Top 3 Candidates**: Always returns ranked list of best matches
+- **🛡️ Edge Case Handling**: Robust error handling for all scenarios
+
+### 🧮 ML Algorithm Details
+
+1. **Task Embedding Generation**:
+
+   - Converts task title + description to 384-dimensional vectors
+   - Uses `all-MiniLM-L6-v2` sentence transformer model
+
+2. **Skill Matching (40% weight)**:
+
+   - Semantic similarity between task and developer skills
+   - Returns scores 0.0-1.0 using cosine similarity
+   - Accounts for role specialization (frontend, backend, etc.)
+
+3. **Workload Balancing (25% weight)**:
+
+   - Considers current_workload vs max_capacity ratio
+   - Boosts availability for moderately loaded developers
+   - Prevents overloading team members
+
+4. **Experience Scoring (20% weight)**:
+
+   - Aligns senior developers with high-priority tasks
+   - Considers past task completion history
+   - Balances learning opportunities for junior developers
+
+5. **Priority Alignment (15% weight)**:
+   - High-priority tasks prefer senior developers
+   - Accounts for current availability for urgent work
 
 ## 🐳 Docker Usage
 
@@ -102,16 +192,16 @@ ml-assignment/
 ├── README.md                # This file
 ├── models/
 │   ├── __init__.py
-│   └── task_assignment_model.py  # Core ML logic (basic structure)
+│   └── task_assignment_model.py  # 🧠 Core ML logic (COMPLETE)
 ├── api/
 │   ├── __init__.py
-│   ├── assignment_routes.py      # API endpoints
+│   ├── assignment_routes.py      # 🔗 ML assignment endpoints
 │   └── data_mapper.py           # Node.js → Python data adapter
 ├── utils/
 │   ├── __init__.py
 │   └── config.py               # Configuration management
 └── data/
-    └── users.csv              # Mock user data
+    └── users.csv              # Test user data
 ```
 
 ## 🔄 Integration with MERN Stack
@@ -123,7 +213,7 @@ React Frontend (3000)
     ↓
 Node.js Server (8000)
     ↓
-ML Assignment Service (8001)
+ML Assignment Service (8001) ← Step 2 Complete
     ↓
 MongoDB (27017)
 ```

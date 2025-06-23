@@ -43,7 +43,8 @@ class ProjectDataMapper:
                         "role": "frontend",
                         "current_workload": 3,
                         "max_capacity": 8,
-                        "availability": True
+                        "availability": True,
+                        "experience_level": "mid"
                     }
                 ]
             else:
@@ -57,7 +58,7 @@ class ProjectDataMapper:
     def load_local_users(self) -> List[Dict]:
         """
         Load users from local CSV file for testing
-        Uses the existing users.csv data
+        Uses the users.csv data with ML fields
         """
         try:
             csv_path = os.path.join(os.path.dirname(__file__), "..", "data", "users.csv")
@@ -67,8 +68,11 @@ class ProjectDataMapper:
                 users = []
                 
                 for _, row in df.iterrows():
-                    # Parse skills from description
-                    skills = self._extract_skills(row.get('skill_description', ''))
+                    # Parse skills from the new skills array field
+                    skills = self._parse_skills_array(row.get('skills', '[]'))
+                    
+                    # Convert string boolean to actual boolean
+                    availability = str(row.get('availability', 'true')).lower() == 'true'
                     
                     users.append({
                         "id": row['_id'],
@@ -76,13 +80,13 @@ class ProjectDataMapper:
                         "email": row['email'],
                         "role": row['role'],
                         "skills": skills,
-                        "current_workload": row.get('current_workload', 0),
-                        "max_capacity": 8,  # Default capacity
-                        "availability": True,
-                        "experience_level": self._determine_experience_level(row.get('past_issues_solved', ''))
+                        "current_workload": int(row.get('current_workload', 0)),
+                        "max_capacity": int(row.get('max_capacity', 8)),
+                        "availability": availability,
+                        "experience_level": row.get('experience_level', 'junior')
                     })
                 
-                logger.info(f"Loaded {len(users)} users from CSV")
+                logger.info(f"Loaded {len(users)} users from CSV with ML fields")
                 return users
             else:
                 logger.warning("Users CSV file not found")
@@ -92,17 +96,38 @@ class ProjectDataMapper:
             logger.error("Error loading users from CSV", error=str(e))
             return []
     
+    def _parse_skills_array(self, skills_str: str) -> List[str]:
+        """Parse skills array from CSV string format"""
+        if not skills_str or skills_str == 'nan':
+            return []
+        
+        try:
+            # Handle string representation of Python list
+            import ast
+            if skills_str.startswith('[') and skills_str.endswith(']'):
+                skills_list = ast.literal_eval(skills_str)
+                return [str(skill).strip() for skill in skills_list if skill]
+            else:
+                # Fallback: split by comma if not in list format
+                return [skill.strip() for skill in skills_str.split(',') if skill.strip()]
+        except Exception as e:
+            logger.warning(f"Failed to parse skills array: {skills_str}", error=str(e))
+            return []
+    
     def _extract_skills(self, skill_description: str) -> List[str]:
         """Extract skill keywords from skill description"""
         if not skill_description or skill_description == 'nan':
             return []
         
-        # Simple keyword extraction
+        # Enhanced skill extraction with more comprehensive skill set
         common_skills = [
             'React', 'Node.js', 'JavaScript', 'Python', 'Django', 'Express',
             'MongoDB', 'MySQL', 'UI/UX', 'Design', 'Testing', 'Selenium',
             'Java', 'Spring Boot', 'Project Management', 'Agile', 'Scrum',
-            'Adobe XD', 'Sketch', 'Figma', 'REST APIs'
+            'Adobe XD', 'Sketch', 'Figma', 'REST APIs', 'Frontend', 'Backend',
+            'Full Stack', 'DevOps', 'CI/CD', 'Docker', 'Kubernetes',
+            'TypeScript', 'Vue.js', 'Angular', 'PostgreSQL', 'Redis',
+            'GraphQL', 'AWS', 'Azure', 'GCP', 'Terraform', 'Jenkins'
         ]
         
         found_skills = []
@@ -113,21 +138,6 @@ class ProjectDataMapper:
                 found_skills.append(skill)
         
         return found_skills
-    
-    def _determine_experience_level(self, past_issues: str) -> str:
-        """Determine experience level based on past issues solved"""
-        if not past_issues or past_issues == 'nan' or past_issues == '[]':
-            return 'junior'
-        
-        # Count issues (simplified)
-        issue_count = past_issues.count("',")
-        
-        if issue_count >= 4:
-            return 'senior'
-        elif issue_count >= 2:
-            return 'mid'
-        else:
-            return 'junior'
     
     async def close(self):
         """Close HTTP client"""
