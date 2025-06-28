@@ -1,7 +1,10 @@
 const express = require('express');
 const connectDB = require('./config/database');
 const cors = require('cors');
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({
+  path: path.resolve(__dirname, '../.env')  
+});
 
 
 const app = express();
@@ -14,6 +17,7 @@ app.get('/api/hello', (req, res) => {
   res.json({ message: 'Hello from the backend!' });
 });
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/invites', require('./routes/invites'));
 app.use('/api/tasks', require('./routes/tasks'));
 app.use('/api/features', require('./routes/features'));
 app.use('/api/epics', require('./routes/epics'));
