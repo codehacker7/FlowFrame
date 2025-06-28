@@ -7,40 +7,26 @@ function preprocessPrompt(prompt) {
     : `Implement functionality for: ${prompt}`;
 }
 
-async function generateSprintStructure(userPrompt, count = 3) {
-  const sprints = {};
-  const features = {};
-  const tasks = {};
+async function generateSprintStructure(userPrompt) {
+  const sprintId = uuidv4();
   const cleanedPrompt = preprocessPrompt(userPrompt);
 
-  const usedFeatureTitles = new Set();
-  const usedTaskTitles = new Set();
 
-  for (let i = 0; i < count; i++) {
-    const sprintId = uuidv4();
-    const featureIds = [];
-
-    // Construct exclusion note from previous sprints
-    const prevFeatureList = [...usedFeatureTitles].join(", ") || "None";
-    const prevTaskList = [...usedTaskTitles].join(", ") || "None";
-    const contextNote = `Avoid repeating features: [${prevFeatureList}] and tasks: [${prevTaskList}]`;
-
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "meta-llama/llama-3.1-8b-instruct:free",
-        messages: [{
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: "meta-llama/llama-3.1-8b-instruct:free",
+      messages: [
+        {
           role: "user",
           content: `
 You're a senior software engineer planning sprint tasks.
 
-Based on the feature: "${cleanedPrompt}"
-
-This is Sprint ${i + 1}. ${contextNote}.
+Based on the feature: "${cleanedPrompt}",
 
 Generate 3–5 related features. For each feature, generate 2–4 technical development tasks.
 
@@ -62,30 +48,30 @@ Return JSON in this format:
   }
 ]
 
-Do NOT add any extra text. Just the raw JSON array.
-`
-        }]
-      })
-    });
+Do NOT add any extra text. Just the raw JSON array.`
+        }
+      ]
+    })
+  });
 
-    const data = await response.json();
-    const rawReply = data.choices?.[0]?.message?.content;
+  const data = await response.json();
+  const rawReply = data.choices?.[0]?.message?.content;
+  
 
-    if (!rawReply) throw new Error("LLM response missing content");
+  try {
+    const featuresFromLLM = JSON.parse(
+      rawReply.replace(/```json/g, "").replace(/```/g, "").trim()
+    );
 
-    const cleaned = rawReply.replace(/```json/g, "").replace(/```/g, "").trim();
-    const parsedFeatures = JSON.parse(cleaned);
+    const features = {};
+    const tasks = {};
+    const featureIds = [];
 
-    parsedFeatures.forEach((featureData) => {
-      // Skip feature if it's already been used
-      if (usedFeatureTitles.has(featureData.featureTitle)) return;
-
+    for (const featureData of featuresFromLLM) {
       const featureId = uuidv4();
       const taskIds = [];
 
-      featureData.tasks.forEach((task) => {
-        if (usedTaskTitles.has(task.title)) return;
-
+      for (const task of featureData.tasks) {
         const taskId = uuidv4();
         tasks[taskId] = {
           id: taskId,
@@ -98,37 +84,39 @@ Do NOT add any extra text. Just the raw JSON array.
           featureId,
           sprintId
         };
-        usedTaskTitles.add(task.title);
         taskIds.push(taskId);
-      });
-
-      if (taskIds.length === 0) return;
+      }
 
       features[featureId] = {
         id: featureId,
         title: featureData.featureTitle,
         description: featureData.featureDescription,
         priority: featureData.priority || "Medium",
-        taskIds,
+        taskIds
       };
 
-      usedFeatureTitles.add(featureData.featureTitle);
       featureIds.push(featureId);
-    });
+    }
 
-    sprints[sprintId] = {
+    const sprint = {
       id: sprintId,
-      title: `Sprint ${i + 1}`,
+      title: "Sprint X",
       description: `Generated from: "${userPrompt}"`,
       featureIds,
       startDate: startDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
       endDate: endDate.toISOString().split('T')[0] // Format as YYYY-MM-DD
     };
-  }
 
-  return { sprints, features, tasks };
+    return {
+      sprints: { [sprintId]: sprint },
+      features,
+      tasks
+    };
+  } catch (err) {
+    console.error("JSON parse failed:\n", err);
+    console.log("Raw reply:\n", rawReply);
+    throw err;
+  }
 }
 
 module.exports = { generateSprintStructure };
-
-
