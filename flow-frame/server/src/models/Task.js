@@ -6,7 +6,11 @@ const taskSchema = new Schema(
     title: { type: String, required: true, trim: true },
     description: { type: String, default: "" },
     estimatedHours: { type: Number, min: 0 },
-    assignee: { type: String, default: null },
+    assignee: {
+      type: Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
     status: {
       type: String,
       enum: ["todo", "in-progress", "done"],
