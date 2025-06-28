@@ -95,7 +95,6 @@ router.post(
         // Find the sprint for this task based on its feature
         let taskSprintId = null;
         if (task.featureId && createdFeatures[task.featureId]) {
-          // Find which sprint contains this feature
           for (let i = 0; i < sprints.length; i++) {
             const sprint = sprints[i];
             if (sprint.featureIds && sprint.featureIds.includes(task.featureId)) {

@@ -8,20 +8,7 @@ const { Project } = require("../models/Project");
 
 const router = express.Router();
 
-/**
- * POST /api/tasks
- * Body JSON:
- * {
- *   title: "string",           // required
- *   description: "string",
- *   estimatedHours: 3,         // number >= 0
- *   assignee: "alice@example.com" | null,
- *   priority: "low" | "medium" | "high",
- *   status: "todo" | "in-progress" | "done", // optional, defaults to "todo"
- *   featureId: "<MongoID>",    // required
- *   sprintId: "<MongoID>"      // required
- * }
- */
+// POST /api/tasks
 router.post(
   "/",
   asyncHandler(async (req, res) => {
@@ -82,15 +69,7 @@ router.post(
   })
 );
 
-/**
- * PUT /tasks/:taskId
- * Body may contain any subset of:
- *   title, description, estimatedHours, assignee, priority, status, featureId, sprintId
- *
- * — Validates new IDs if supplied
- * — Ensures featureId ↔ sprintId consistency
- * — Moves the taskId between Feature.taskIds arrays when feature changes
- */
+// PUT /tasks/:taskId
 router.put(
   "/:taskId",
   asyncHandler(async (req, res) => {
@@ -225,14 +204,7 @@ router.delete(
   })
 );
 
-/**
- * PATCH /tasks/:taskId/status
- * Update only the status of a task (for the original Task model)
- * Body JSON:
- * {
- *   status: "todo" | "in-progress" | "done"  // required
- * }
- */
+// PATCH /tasks/:taskId/status
 router.patch(
   "/:taskId/status",
   asyncHandler(async (req, res) => {
