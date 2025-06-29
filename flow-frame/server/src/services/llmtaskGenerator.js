@@ -45,7 +45,6 @@ Return JSON in this format:
         "featureTitle": "string",
         "featureDescription": "string",
         "priority": "Low" | "Medium" | "High",
-        "isMultiSprint": boolean,
         "sprintSpecificTasks": [
           {
             "title": "string",
@@ -165,7 +164,6 @@ Do NOT add any extra text. Just the raw JSON array.`
           description: featureData.featureDescription,
           priority: featureData.priority || "Medium",
           taskIds,
-          isMultiSprint: featureData.isMultiSprint || false
         };
 
         featureIds.push(featureId);
