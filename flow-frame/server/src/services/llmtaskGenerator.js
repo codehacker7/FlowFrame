@@ -59,7 +59,7 @@ Return JSON in this format:
 ]
 
 Guidelines:
-- If a feature is too large for one sprint, create sprint-specific tasks
+- If a feature is too large for one sprint, include that feature in multiple sprints and create sprint-specific tasks
 - Each sprint should have 2-4 features
 - Each feature should have 2-4 tasks for that specific sprint
 - Tasks should be concrete and actionable
