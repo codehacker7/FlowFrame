@@ -2,9 +2,19 @@ const express = require('express');
 const connectDB = require('./config/database');
 const cors = require('cors');
 const path = require('path');
+const { spawn } = require('child_process');
 require('dotenv').config({
   path: path.resolve(__dirname, '../.env')  
 });
+
+const pythonScriptPath = path.resolve(__dirname, '../src/services/embedding_server.py');
+const pythonProcess = spawn('python3', [pythonScriptPath], {
+  stdio: 'inherit'
+});
+pythonProcess.on('error', (err) => {
+  console.error('Failed to start Python embedding server:', err);
+});
+process.on('exit', () => pythonProcess.kill());
 
 
 const app = express();

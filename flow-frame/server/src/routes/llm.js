@@ -4,14 +4,14 @@ const { generateSprintStructure } = require("../services/llmtaskGenerator");
 const router = express.Router();
 
 router.post("/generate-sprint", async (req, res) => {
-  const { prompt } = req.body;
+  const { prompt, attachments = [] } = req.body;
 
   if (!prompt) {
     return res.status(400).json({ error: "Prompt is required" });
   }
 
   try {
-    const sprintData = await generateSprintStructure(prompt);
+    const sprintData = await generateSprintStructure(prompt, attachments);
     res.json(sprintData);
   } catch (err) {
     console.error("LLM Error:", err);
