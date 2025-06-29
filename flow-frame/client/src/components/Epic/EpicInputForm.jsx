@@ -21,7 +21,7 @@ const EpicInputForm = ({ onTasksGenerated }) => {
   ];
 
   const maxFileSize = 10 * 1024 * 1024; // 10MB
-  const maxImageSize = 20 * 1024 * 1024; // 20MB for images (OpenAI vision API limit)
+  const maxImageSize = 5 * 1024 * 1024; // 5MB
 
   const getFileIcon = (fileType) => {
     if (fileType.startsWith('image/')) {
@@ -43,8 +43,46 @@ const EpicInputForm = ({ onTasksGenerated }) => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const extractTextFromFile = async (file) => {
+  const compressImage = (file, maxWidth = 800, quality = 0.8) => {
     return new Promise((resolve) => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      
+      img.onload = () => {
+        let { width, height } = img;
+        
+        let targetWidth = maxWidth;
+        let targetQuality = quality;
+        
+        if (file.size > 2 * 1024 * 1024) { 
+          targetWidth = 600;
+          targetQuality = 0.6;
+        } else if (file.size > 1 * 1024 * 1024) {
+          targetWidth = 700;
+          targetQuality = 0.7;
+        }
+        
+        if (width > targetWidth) {
+          height = (height * targetWidth) / width;
+          width = targetWidth;
+        }
+        
+        canvas.width = width;
+        canvas.height = height;
+        
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', targetQuality);
+        
+        resolve(compressedDataUrl);
+      };
+      
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
+  const extractTextFromFile = async (file) => {
+    return new Promise(async (resolve) => {
       if (file.type === 'text/plain') {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -59,19 +97,33 @@ const EpicInputForm = ({ onTasksGenerated }) => {
         };
         reader.readAsText(file);
       } else if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const base64Data = e.target.result;
+        try {
+          // Compress image before converting to base64
+          const compressedDataUrl = await compressImage(file);
           resolve({
             name: file.name,
             size: file.size,
             type: file.type,
             lastModified: file.lastModified,
             content: `Image file: ${file.name} (${formatFileSize(file.size)})`,
-            thumbnail: base64Data
+            thumbnail: compressedDataUrl
           });
-        };
-        reader.readAsDataURL(file);
+        } catch (error) {
+          console.error('Error compressing image:', error);
+          // Fallback to original method if compression fails
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            resolve({
+              name: file.name,
+              size: file.size,
+              type: file.type,
+              lastModified: file.lastModified,
+              content: `Image file: ${file.name} (${formatFileSize(file.size)})`,
+              thumbnail: e.target.result
+            });
+          };
+          reader.readAsDataURL(file);
+        }
       } else {
         // For PDF, Word docs, etc., we'll just include metadata
         resolve({
@@ -186,7 +238,7 @@ const EpicInputForm = ({ onTasksGenerated }) => {
                 Attach Documents
               </label>
               <span className="text-sm text-gray-500">
-                PDF, Word, text files (max 10MB) or images (max 20MB)
+                PDF, Word, text files (max 10MB) or images (max 5MB)
               </span>
             </div>
             

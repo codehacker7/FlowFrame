@@ -11,7 +11,8 @@ const app = express();
 app.use(cors());
 connectDB();
 
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(cors());
 app.get('/api/hello', (req, res) => {
   res.json({ message: 'Hello from the backend!' });
