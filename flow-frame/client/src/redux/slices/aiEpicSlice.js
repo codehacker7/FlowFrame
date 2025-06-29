@@ -2,8 +2,8 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "@/api/axios";
 
 // Async thunk to GET AI-generated epics from /api/llm/generate-sprint
-export const fetchAIEpic = createAsyncThunk("aiEpic/fetchAIEpic", async (prompt) => {
-  const response = await axios.post("/api/llm/generate-sprint", { prompt });
+export const fetchAIEpic = createAsyncThunk("aiEpic/fetchAIEpic", async ({ prompt, attachments = [] }) => {
+  const response = await axios.post("/api/llm/generate-sprint", { prompt, attachments });
   return response.data;
 });
 

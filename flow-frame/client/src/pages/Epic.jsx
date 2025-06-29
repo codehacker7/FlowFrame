@@ -9,7 +9,7 @@ const EpicGenerator = () => {
   const dispatch = useDispatch();
 
   const handleTasksGenerated = async (epicDescription, attachedDocuments) => {
-    await dispatch(fetchAIEpic(epicDescription)).unwrap();
+    await dispatch(fetchAIEpic({ prompt: epicDescription, attachments: attachedDocuments })).unwrap();
     setShowResults(true);
   };
 

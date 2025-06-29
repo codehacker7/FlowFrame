@@ -5,6 +5,7 @@ import { ArrowRight, Paperclip, X, FileText, Image, File } from "lucide-react";
 const EpicInputForm = ({ onTasksGenerated }) => {
   const [epicDescription, setEpicDescription] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isProcessingFiles, setIsProcessingFiles] = useState(false);
   const [attachedDocuments, setAttachedDocuments] = useState([]);
   const fileInputRef = useRef(null);
 
@@ -19,7 +20,8 @@ const EpicInputForm = ({ onTasksGenerated }) => {
     'image/webp'
   ];
 
-  const maxFileSize = 10 * 1024 * 1024;
+  const maxFileSize = 10 * 1024 * 1024; // 10MB
+  const maxImageSize = 20 * 1024 * 1024; // 20MB for images (OpenAI vision API limit)
 
   const getFileIcon = (fileType) => {
     if (fileType.startsWith('image/')) {
@@ -41,44 +43,86 @@ const EpicInputForm = ({ onTasksGenerated }) => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const handleFileSelect = (e) => {
-    const files = Array.from(e.target.files);
-    
-    files.forEach(file => {
-      // Validate file type
-      if (!allowedFileTypes.includes(file.type)) {
-        alert(`File type not supported: ${file.name}. Please upload PDF, Word, text, or image files.`);
-        return;
-      }
-      if (file.size > maxFileSize) {
-        alert(`File too large: ${file.name}. Maximum size is 10MB.`);
-        return;
-      }
-
-      // Check if file already exists
-      if (attachedDocuments.some(doc => doc.name === file.name)) {
-        alert(`File already attached: ${file.name}`);
-        return;
-      }
-
-      // Create thumbnail for images
-      if (file.type.startsWith('image/')) {
+  const extractTextFromFile = async (file) => {
+    return new Promise((resolve) => {
+      if (file.type === 'text/plain') {
         const reader = new FileReader();
         reader.onload = (e) => {
-          const fileWithThumbnail = {
+          resolve({
             name: file.name,
             size: file.size,
             type: file.type,
             lastModified: file.lastModified,
-            thumbnail: e.target.result
-          };
-          setAttachedDocuments(prev => [...prev, fileWithThumbnail]);
+            content: e.target.result,
+            thumbnail: null
+          });
+        };
+        reader.readAsText(file);
+      } else if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const base64Data = e.target.result;
+          resolve({
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            lastModified: file.lastModified,
+            content: `Image file: ${file.name} (${formatFileSize(file.size)})`,
+            thumbnail: base64Data
+          });
         };
         reader.readAsDataURL(file);
       } else {
-        setAttachedDocuments(prev => [...prev, file]);
+        // For PDF, Word docs, etc., we'll just include metadata
+        resolve({
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          lastModified: file.lastModified,
+          content: `Document file: ${file.name} (${formatFileSize(file.size)}) - ${file.type}`,
+          thumbnail: null
+        });
       }
     });
+  };
+
+  const handleFileSelect = async (e) => {
+    const files = Array.from(e.target.files);
+    
+    if (files.length === 0) return;
+    
+    setIsProcessingFiles(true);
+    
+    try {
+      for (const file of files) {
+        if (!allowedFileTypes.includes(file.type)) {
+          alert(`File type not supported: ${file.name}. Please upload PDF, Word, text, or image files.`);
+          continue;
+        }
+        
+        const maxSize = file.type.startsWith('image/') ? maxImageSize : maxFileSize;
+        if (file.size > maxSize) {
+          const maxSizeMB = Math.round(maxSize / (1024 * 1024));
+          alert(`File too large: ${file.name}. Maximum size is ${maxSizeMB}MB.`);
+          continue;
+        }
+
+        if (attachedDocuments.some(doc => doc.name === file.name)) {
+          alert(`File already attached: ${file.name}`);
+          continue;
+        }
+
+        try {
+          const processedFile = await extractTextFromFile(file);
+          setAttachedDocuments(prev => [...prev, processedFile]);
+        } catch (error) {
+          console.error('Error processing file:', error);
+          alert(`Error processing file: ${file.name}`);
+        }
+      }
+    } finally {
+      setIsProcessingFiles(false);
+    }
 
     e.target.value = '';
   };
@@ -142,7 +186,7 @@ const EpicInputForm = ({ onTasksGenerated }) => {
                 Attach Documents
               </label>
               <span className="text-sm text-gray-500">
-                PDF, Word, text, or image files (max 10MB each)
+                PDF, Word, text files (max 10MB) or images (max 20MB)
               </span>
             </div>
             
@@ -154,20 +198,29 @@ const EpicInputForm = ({ onTasksGenerated }) => {
                 accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif,.webp"
                 onChange={handleFileSelect}
                 className="hidden"
-                disabled={isGenerating}
+                disabled={isGenerating || isProcessingFiles}
               />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={isGenerating}
+                disabled={isGenerating || isProcessingFiles}
                 className={cn(
                   "w-full p-6 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors",
                   "flex items-center justify-center gap-3 text-gray-600 font-medium",
-                  isGenerating && "opacity-50 cursor-not-allowed"
+                  (isGenerating || isProcessingFiles) && "opacity-50 cursor-not-allowed"
                 )}
               >
-                <Paperclip className="w-6 h-6" />
-                Click to attach documents or drag and drop
+                {isProcessingFiles ? (
+                  <>
+                    <div className="w-6 h-6 border-2 border-gray-400/30 border-t-gray-600 rounded-full animate-spin" />
+                    Processing files...
+                  </>
+                ) : (
+                  <>
+                    <Paperclip className="w-6 h-6" />
+                    Click to attach documents or drag and drop
+                  </>
+                )}
               </button>
             </div>
 

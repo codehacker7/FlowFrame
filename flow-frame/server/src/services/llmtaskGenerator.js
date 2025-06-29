@@ -7,28 +7,22 @@ function preprocessPrompt(prompt) {
     : `Implement functionality for: ${prompt}`;
 }
 
-async function generateSprintStructure(userPrompt) {
-  if (!process.env.OPENROUTER_API_KEY) {
-    throw new Error('OPENROUTER_API_KEY not found. Server error. Please try again later.');
+async function generateSprintStructure(userPrompt, attachments = []) {
+  if (!process.env.OPENAI_API_KEY) {
+    throw new Error('OPENAI_API_KEY not found. Server error. Please try again later.');
   }
-
+  
   const cleanedPrompt = preprocessPrompt(userPrompt);
 
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model: "meta-llama/llama-3.1-8b-instruct:free",
-      messages: [
+  const messages = [
+    {
+      role: "user",
+      content: [
         {
-          role: "user",
-          content: `
-You're a senior software engineer planning sprint tasks for an epic.
+          type: "text",
+          text: `You're a senior software engineer planning sprint tasks for an epic.
 
-Based on the epic: "${cleanedPrompt}",
+Based on the epic: "${cleanedPrompt}"
 
 Generate 2-4 sprints. For each sprint, generate 2-4 features. Each feature can span multiple sprints if it's too large.
 
@@ -80,15 +74,56 @@ Task Guidelines:
 - Focus on implementing features, not setting up the project structure
 - Avoid using URLs in task titles - mention library names without URLs (e.g., "Use Faker.js for mock data" instead of "https://faker.js/ generated mock data")
 - Use lowercase priority values: "low", "medium", "high" (not "Low", "Medium", "High")
+- Consider the context from attached documents when generating tasks and features
 
 Do NOT add any extra text. Just the raw JSON array.`
         }
       ]
+    }
+  ];
+
+  // Add attachments to the message
+  if (attachments && attachments.length > 0) {
+    attachments.forEach((attachment, index) => {
+      if (attachment.type && attachment.type.startsWith('image/')) {
+        messages[0].content.push({
+          type: "image_url",
+          image_url: {
+            url: attachment.thumbnail
+          }
+        });
+      } else if (attachment.content) {
+        messages[0].content[0].text += `\n\nDocument ${index + 1}: ${attachment.name}\nContent: ${attachment.content}`;
+      }
+    });
+  }
+
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: "gpt-4o",
+      messages: messages,
+      max_tokens: 4000,
+      temperature: 0.7
     })
   });
 
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    console.error('OpenAI API Error:', errorData);
+    throw new Error(`OpenAI API error: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
+  }
+
   const data = await response.json();
   const rawReply = data.choices?.[0]?.message?.content;
+
+  if (!rawReply) {
+    throw new Error('No response content from OpenAI API');
+  }
 
   try {
     // Clean the response to handle special characters
@@ -102,7 +137,6 @@ Do NOT add any extra text. Just the raw JSON array.`
       sprintsFromLLM = JSON.parse(cleanedReply);
     } catch (parseError) {
       console.log("Initial JSON parse failed, attempting to fix common issues...");
-      
       
       let fixedReply = cleanedReply;
       
