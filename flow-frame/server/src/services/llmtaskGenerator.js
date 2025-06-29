@@ -11,8 +11,7 @@ async function generateSprintStructure(userPrompt) {
   if (!process.env.OPENROUTER_API_KEY) {
     throw new Error('OPENROUTER_API_KEY not found. Server error. Please try again later.');
   }
-  
-  const sprintId = uuidv4();
+
   const cleanedPrompt = preprocessPrompt(userPrompt);
 
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -89,28 +88,26 @@ Do NOT add any extra text. Just the raw JSON array.`
   const rawReply = data.choices?.[0]?.message?.content;
 
   try {
-    // Clean the response more thoroughly to handle special characters
+    // Clean the response to handle special characters
     let cleanedReply = rawReply
       .replace(/```json/g, "")
       .replace(/```/g, "")
       .trim();
     
-    // Try to parse the JSON, if it fails, try to fix common issues
     let sprintsFromLLM;
     try {
       sprintsFromLLM = JSON.parse(cleanedReply);
     } catch (parseError) {
       console.log("Initial JSON parse failed, attempting to fix common issues...");
       
-      // Try to fix common JSON issues
+      
       let fixedReply = cleanedReply;
       
       // Fix unescaped forward slashes in URLs
       fixedReply = fixedReply.replace(/(https?:\/\/[^"]*)/g, (match) => {
         return match.replace(/\//g, '\\/');
       });
-      
-      // Fix other common JSON issues
+
       fixedReply = fixedReply.replace(/\\/g, '\\\\');
       fixedReply = fixedReply.replace(/\n/g, '\\n');
       fixedReply = fixedReply.replace(/\r/g, '\\r');
@@ -129,7 +126,6 @@ Do NOT add any extra text. Just the raw JSON array.`
     const features = {};
     const tasks = {};
 
-    // Calculate base date for sprints
     const baseDate = new Date();
 
     for (let sprintIndex = 0; sprintIndex < sprintsFromLLM.length; sprintIndex++) {
@@ -137,7 +133,6 @@ Do NOT add any extra text. Just the raw JSON array.`
       const sprintId = uuidv4();
       const featureIds = [];
 
-      // Calculate sprint dates (2-week sprints starting from today)
       const sprintStartDate = new Date(baseDate);
       sprintStartDate.setDate(sprintStartDate.getDate() + sprintIndex * 14);
       
