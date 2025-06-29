@@ -8,9 +8,12 @@ function preprocessPrompt(prompt) {
 }
 
 async function generateSprintStructure(userPrompt) {
+  if (!process.env.OPENROUTER_API_KEY) {
+    throw new Error('OPENROUTER_API_KEY not found. Server error. Please try again later.');
+  }
+  
   const sprintId = uuidv4();
   const cleanedPrompt = preprocessPrompt(userPrompt);
-
 
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
@@ -24,29 +27,57 @@ async function generateSprintStructure(userPrompt) {
         {
           role: "user",
           content: `
-You're a senior software engineer planning sprint tasks.
+You're a senior software engineer planning sprint tasks for an epic.
 
-Based on the feature: "${cleanedPrompt}",
+Based on the epic: "${cleanedPrompt}",
 
-Generate 3–5 related features. For each feature, generate 2–4 technical development tasks.
+Generate 2-4 sprints. For each sprint, generate 2-4 features. Each feature can span multiple sprints if it's too large.
+
+For features that span multiple sprints, break them down into smaller, sprint-specific tasks.
 
 Return JSON in this format:
 
 [
   {
-    "featureTitle": "string",
-    "featureDescription": "string",
-    "priority": "Low" | "Medium" | "High",
-    "tasks": [
+    "sprintTitle": "string",
+    "sprintDescription": "string",
+    "features": [
       {
-        "title": "string",
-        "description": "string",
+        "featureTitle": "string",
+        "featureDescription": "string",
         "priority": "Low" | "Medium" | "High",
-        "estimatedHours": number
+        "isMultiSprint": boolean,
+        "sprintSpecificTasks": [
+          {
+            "title": "string",
+            "description": "string",
+            "priority": "Low" | "Medium" | "High",
+            "estimatedHours": number
+          }
+        ]
       }
     ]
   }
 ]
+
+Guidelines:
+- If a feature is too large for one sprint, create sprint-specific tasks
+- Each sprint should have 2-4 features
+- Each feature should have 2-4 tasks for that specific sprint
+- Tasks should be concrete and actionable
+- Estimated hours should be realistic (1-8 hours per task)
+
+Task Guidelines:
+- Assume the project is already set up with all necessary frameworks, libraries, and project structure
+- Make task titles very specific and actionable (e.g., "Create User model with Mongoose schema", "Implement JWT authentication middleware", "Add React Router navigation to header component")
+- Write detailed descriptions that explain exactly what the developer needs to do
+- Include specific library/framework details when applicable (e.g., "Use bcrypt for password hashing", "Implement with React Hook Form for validation", "Use Express.js middleware for CORS")
+- Break down complex tasks into smaller, manageable pieces
+- Include file paths, component names, or specific functions to create/modify
+- Mention any dependencies, imports, or configurations needed
+- Specify expected inputs/outputs or API endpoints when relevant
+- Focus on implementing features, not setting up the project structure
+- Avoid using URLs in task titles - mention library names without URLs (e.g., "Use Faker.js for mock data" instead of "https://faker.js/ generated mock data")
 
 Do NOT add any extra text. Just the raw JSON array.`
         }
@@ -56,66 +87,114 @@ Do NOT add any extra text. Just the raw JSON array.`
 
   const data = await response.json();
   const rawReply = data.choices?.[0]?.message?.content;
-  
 
   try {
-    const featuresFromLLM = JSON.parse(
-      rawReply.replace(/```json/g, "").replace(/```/g, "").trim()
-    );
-
-    const features = {};
-    const tasks = {};
-    const featureIds = [];
-
-    for (const featureData of featuresFromLLM) {
-      const featureId = uuidv4();
-      const taskIds = [];
-
-      for (const task of featureData.tasks) {
-        const taskId = uuidv4();
-        tasks[taskId] = {
-          id: taskId,
-          title: task.title,
-          description: task.description,
-          estimatedHours: task.estimatedHours || 2,
-          assignee: null,
-          priority: task.priority || "Medium",
-          status: "todo", // Add default status
-          featureId,
-          sprintId
-        };
-        taskIds.push(taskId);
+    // Clean the response more thoroughly to handle special characters
+    let cleanedReply = rawReply
+      .replace(/```json/g, "")
+      .replace(/```/g, "")
+      .trim();
+    
+    // Try to parse the JSON, if it fails, try to fix common issues
+    let sprintsFromLLM;
+    try {
+      sprintsFromLLM = JSON.parse(cleanedReply);
+    } catch (parseError) {
+      console.log("Initial JSON parse failed, attempting to fix common issues...");
+      
+      // Try to fix common JSON issues
+      let fixedReply = cleanedReply;
+      
+      // Fix unescaped forward slashes in URLs
+      fixedReply = fixedReply.replace(/(https?:\/\/[^"]*)/g, (match) => {
+        return match.replace(/\//g, '\\/');
+      });
+      
+      // Fix other common JSON issues
+      fixedReply = fixedReply.replace(/\\/g, '\\\\');
+      fixedReply = fixedReply.replace(/\n/g, '\\n');
+      fixedReply = fixedReply.replace(/\r/g, '\\r');
+      fixedReply = fixedReply.replace(/\t/g, '\\t');
+      
+      try {
+        sprintsFromLLM = JSON.parse(fixedReply);
+      } catch (secondError) {
+        console.error("JSON parse failed after fixes:", secondError);
+        console.log("Raw reply:\n", rawReply);
+        throw new Error('Failed to parse LLM response. Server error. Please try again later.');
       }
-
-      features[featureId] = {
-        id: featureId,
-        title: featureData.featureTitle,
-        description: featureData.featureDescription,
-        priority: featureData.priority || "Medium",
-        taskIds
-      };
-
-      featureIds.push(featureId);
     }
 
-    const sprint = {
-      id: sprintId,
-      title: "Sprint X",
-      description: `Generated from: "${userPrompt}"`,
-      featureIds,
-      startDate: startDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
-      endDate: endDate.toISOString().split('T')[0] // Format as YYYY-MM-DD
-    };
+    const sprints = {};
+    const features = {};
+    const tasks = {};
+
+    // Calculate base date for sprints
+    const baseDate = new Date();
+
+    for (let sprintIndex = 0; sprintIndex < sprintsFromLLM.length; sprintIndex++) {
+      const sprintData = sprintsFromLLM[sprintIndex];
+      const sprintId = uuidv4();
+      const featureIds = [];
+
+      // Calculate sprint dates (2-week sprints starting from today)
+      const sprintStartDate = new Date(baseDate);
+      sprintStartDate.setDate(sprintStartDate.getDate() + sprintIndex * 14);
+      
+      const sprintEndDate = new Date(sprintStartDate);
+      sprintEndDate.setDate(sprintEndDate.getDate() + 13); // 2-week sprint (14 days inclusive)
+
+      for (const featureData of sprintData.features) {
+        const featureId = uuidv4();
+        const taskIds = [];
+
+        for (const task of featureData.sprintSpecificTasks) {
+          const taskId = uuidv4();
+          tasks[taskId] = {
+            id: taskId,
+            title: task.title,
+            description: task.description,
+            estimatedHours: task.estimatedHours || 2,
+            assignee: null,
+            priority: task.priority || "Medium",
+            status: "todo",
+            featureId,
+            sprintId
+          };
+          taskIds.push(taskId);
+        }
+
+        features[featureId] = {
+          id: featureId,
+          title: featureData.featureTitle,
+          description: featureData.featureDescription,
+          priority: featureData.priority || "Medium",
+          taskIds,
+          isMultiSprint: featureData.isMultiSprint || false
+        };
+
+        featureIds.push(featureId);
+      }
+
+      sprints[sprintId] = {
+        id: sprintId,
+        title: sprintData.sprintTitle || `Sprint ${sprintIndex + 1}`,
+        description: sprintData.sprintDescription || `Generated from: "${userPrompt}"`,
+        featureIds,
+        startDate: sprintStartDate.toISOString().split('T')[0],
+        endDate: sprintEndDate.toISOString().split('T')[0]
+      };
+    }
 
     return {
-      sprints: { [sprintId]: sprint },
+      sprints,
       features,
       tasks
     };
   } catch (err) {
     console.error("JSON parse failed:\n", err);
     console.log("Raw reply:\n", rawReply);
-    throw err;
+    throw new Error('Failed to parse LLM response. Server error. Please try again later.');
   }
 }
 
