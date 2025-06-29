@@ -34,6 +34,8 @@ Generate 2-4 sprints. For each sprint, generate 2-4 features. Each feature can s
 
 For features that span multiple sprints, break them down into smaller, sprint-specific tasks.
 
+A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
+
 Return JSON in this format:
 
 [
@@ -44,12 +46,12 @@ Return JSON in this format:
       {
         "featureTitle": "string",
         "featureDescription": "string",
-        "priority": "Low" | "Medium" | "High",
+        "priority": "low" | "medium" | "high",
         "sprintSpecificTasks": [
           {
             "title": "string",
             "description": "string",
-            "priority": "Low" | "Medium" | "High",
+            "priority": "low" | "medium" | "high",
             "estimatedHours": number
           }
         ]
@@ -64,6 +66,7 @@ Guidelines:
 - Each feature should have 2-4 tasks for that specific sprint
 - Tasks should be concrete and actionable
 - Estimated hours should be realistic (1-8 hours per task)
+- A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 
 Task Guidelines:
 - Assume the project is already set up with all necessary frameworks, libraries, and project structure
@@ -76,6 +79,7 @@ Task Guidelines:
 - Specify expected inputs/outputs or API endpoints when relevant
 - Focus on implementing features, not setting up the project structure
 - Avoid using URLs in task titles - mention library names without URLs (e.g., "Use Faker.js for mock data" instead of "https://faker.js/ generated mock data")
+- Use lowercase priority values: "low", "medium", "high" (not "Low", "Medium", "High")
 
 Do NOT add any extra text. Just the raw JSON array.`
         }
