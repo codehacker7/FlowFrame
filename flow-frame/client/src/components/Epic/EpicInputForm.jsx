@@ -98,13 +98,17 @@ const EpicInputForm = ({ onTasksGenerated }) => {
     }
 
     setIsGenerating(true);
-    setTimeout(() => {
-      setIsGenerating(false);
-
+    
+    try {
       if (onTasksGenerated) {
-        onTasksGenerated(epicDescription, attachedDocuments);
+        await onTasksGenerated(epicDescription, attachedDocuments);
       }
-    }, 2500);
+    } catch (error) {
+      console.error('Error generating tasks:', error);
+      alert('Failed to generate tasks. Please try again.');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
