@@ -236,3 +236,103 @@ async def get_model_status():
             status_code=500,
             detail=f"Error retrieving model status: {str(e)}"
         )
+
+@router.get("/users/skills")
+async def get_users_with_skills():
+    """
+    Get all available users with their skills for assignment
+    """
+    try:
+        logger.info("Fetching users with skills")
+        
+        # Get users from data mapper
+        data_mapper = ProjectDataMapper()
+        try:
+            # Try to fetch from Node.js backend first
+            team_members = await data_mapper.fetch_team_members()
+            if not team_members:
+                # Fall back to local CSV data
+                team_members = data_mapper.load_local_users()
+        finally:
+            await data_mapper.close()
+        
+        if not team_members:
+            return {
+                "success": False,
+                "message": "No team members found",
+                "users": []
+            }
+        
+        # Transform to skills-focused format
+        users_with_skills = []
+        for member in team_members:
+            users_with_skills.append({
+                "id": member["id"],
+                "name": member["name"],
+                "email": member["email"],
+                "skills": member.get("skills", []),
+                "role": member.get("role", "developer"),
+                "experience_level": member.get("experience_level", "junior"),
+                "current_workload": member.get("current_workload", 0),
+                "max_capacity": member.get("max_capacity", 8),
+                "availability": member.get("availability", True)
+            })
+        
+        logger.info(f"Retrieved {len(users_with_skills)} users with skills")
+        
+        return {
+            "success": True,
+            "users": users_with_skills,
+            "total_count": len(users_with_skills)
+        }
+        
+    except Exception as e:
+        logger.error("Error fetching users with skills", error=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error fetching users: {str(e)}"
+        )
+
+@router.post("/users/workload")
+async def update_user_workload(request: Dict[str, Any]):
+    """
+    Update user workload after task assignment
+    
+    Args:
+        request: Dict with user_id and workload_change
+    """
+    try:
+        user_id = request.get("user_id")
+        workload_change = request.get("workload_change", 0)
+        
+        if not user_id:
+            raise HTTPException(
+                status_code=400,
+                detail="user_id is required"
+            )
+        
+        logger.info(f"Updating workload for user {user_id}, change: {workload_change}")
+        
+        # In a real implementation, this would update the user's workload
+        # For now, we'll just acknowledge the update
+        # This could be extended to:
+        # 1. Update local cache/database
+        # 2. Notify Node.js backend
+        # 3. Update ML model's user data
+        
+        return {
+            "success": True,
+            "message": f"Workload updated for user {user_id}",
+            "user_id": user_id,
+            "workload_change": workload_change,
+            "updated_at": datetime.now().isoformat()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Error updating user workload", error=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error updating workload: {str(e)}"
+        )
