@@ -32,87 +32,14 @@ function preprocessPrompt(prompt) {
     : `Implement functionality for: ${prompt}`;
 }
 
-async function generateSprintStructure(userPrompt,attachments = []) {
-  if (!process.env.OPENROUTER_API_KEY) {
-    throw new Error('OPENROUTER_API_KEY not found. Server error. Please check your environment variables.');
+async function generateSprintStructure(userPrompt, attachments = []) {
+  if (!process.env.OPENAI_API_KEY) {
+    throw new Error('OPENAI_API_KEY not found. Server error. Please try again later.');
   }
-
+  
   const cleanedPrompt = preprocessPrompt(userPrompt);
 
-//  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-//     method: "POST",
-//     headers: {
-//       Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-//       "Content-Type": "application/json"
-//     },
-//     body: JSON.stringify({
-//       model: "meta-llama/llama-3.1-8b-instruct:free",
-//       messages: [
-//         {
-//           role: "user",
-//           content: `
-// You're a senior software engineer planning sprint tasks for an epic.
-
-// Based on the epic: "${cleanedPrompt}",
-
-// Generate 2-4 sprints. For each sprint, generate 2-4 features. Each feature can span multiple sprints if it's too large.
-
-// For features that span multiple sprints, break them down into smaller, sprint-specific tasks.
-
-// A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
-
-// Return JSON in this format:
-
-// [
-//   {
-//     "sprintTitle": "string",
-//     "sprintDescription": "string",
-//     "features": [
-//       {
-//         "featureTitle": "string",
-//         "featureDescription": "string",
-//         "priority": "low" | "medium" | "high",
-//         "sprintSpecificTasks": [
-//           {
-//             "title": "string",
-//             "description": "string",
-//             "priority": "low" | "medium" | "high",
-//             "estimatedHours": number
-//           }
-//         ]
-//       }
-//     ]
-//   }
-// ]
-
-// Guidelines:
-// - If a feature is too large for one sprint, include that feature in multiple sprints and create sprint-specific tasks
-// - Each sprint should have 2-4 features
-// - Each feature should have 2-4 tasks for that specific sprint
-// - Tasks should be concrete and actionable
-// - Estimated hours should be realistic (1-8 hours per task)
-// - A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
-
-// Task Guidelines:
-// - Assume the project is already set up with all necessary frameworks, libraries, and project structure
-// - Make task titles very specific and actionable (e.g., "Create User model with Mongoose schema", "Implement JWT authentication middleware", "Add React Router navigation to header component")
-// - Write detailed descriptions that explain exactly what the developer needs to do
-// - Include specific library/framework details when applicable (e.g., "Use bcrypt for password hashing", "Implement with React Hook Form for validation", "Use Express.js middleware for CORS")
-// - Break down complex tasks into smaller, manageable pieces
-// - Include file paths, component names, or specific functions to create/modify
-// - Mention any dependencies, imports, or configurations needed
-// - Specify expected inputs/outputs or API endpoints when relevant
-// - Focus on implementing features, not setting up the project structure
-// - Avoid using URLs in task titles - mention library names without URLs (e.g., "Use Faker.js for mock data" instead of "https://faker.js/ generated mock data")
-// - Use lowercase priority values: "low", "medium", "high" (not "Low", "Medium", "High")
-
-// Do NOT add any extra text. Just the raw JSON array.`
-//         }
-//       ]
-//     })
-//   });
-
-const messages = [
+  const messages = [
     {
       role: "user",
       content: [
@@ -128,6 +55,8 @@ For features that span multiple sprints, break them down into smaller, sprint-sp
 
 A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 
+A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
+
 Return JSON in this format:
 
 [
@@ -139,10 +68,12 @@ Return JSON in this format:
         "featureTitle": "string",
         "featureDescription": "string",
         "priority": "low" | "medium" | "high",
+        "priority": "low" | "medium" | "high",
         "sprintSpecificTasks": [
           {
             "title": "string",
             "description": "string",
+            "priority": "low" | "medium" | "high",
             "priority": "low" | "medium" | "high",
             "estimatedHours": number
           }
@@ -154,10 +85,12 @@ Return JSON in this format:
 
 Guidelines:
 - If a feature is too large for one sprint, include that feature in multiple sprints and create sprint-specific tasks
+- If a feature is too large for one sprint, include that feature in multiple sprints and create sprint-specific tasks
 - Each sprint should have 2-4 features
 - Each feature should have 2-4 tasks for that specific sprint
 - Tasks should be concrete and actionable
 - Estimated hours should be realistic (1-8 hours per task)
+- A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 - A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 
 Task Guidelines:
@@ -173,6 +106,8 @@ Task Guidelines:
 - Avoid using URLs in task titles - mention library names without URLs (e.g., "Use Faker.js for mock data" instead of "https://faker.js/ generated mock data")
 - Use lowercase priority values: "low", "medium", "high" (not "Low", "Medium", "High")
 - Consider the context from attached documents when generating tasks and features
+- Use lowercase priority values: "low", "medium", "high" (not "Low", "Medium", "High")
+- Consider the context from attached documents when generating tasks and features
 
 Do NOT add any extra text. Just the raw JSON array.`
         }
@@ -180,7 +115,7 @@ Do NOT add any extra text. Just the raw JSON array.`
     }
   ];
 
-// Add attachments to the message
+  // Add attachments to the message
   if (attachments && attachments.length > 0) {
     attachments.forEach((attachment, index) => {
       if (attachment.type && attachment.type.startsWith('image/')) {
@@ -216,14 +151,12 @@ Do NOT add any extra text. Just the raw JSON array.`
     throw new Error(`OpenAI API error: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
   }
 
-
   const data = await response.json();
   const rawReply = data.choices?.[0]?.message?.content;
 
-    if (!rawReply) {
+  if (!rawReply) {
     throw new Error('No response content from OpenAI API');
   }
-
 
   try {
     let cleanedReply = rawReply.replace(/```json/g, "").replace(/```/g, "").trim();
