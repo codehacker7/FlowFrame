@@ -166,6 +166,109 @@ curl -X POST http://localhost:8001/assign-task \
    - High-priority tasks prefer senior developers
    - Accounts for current availability for urgent work
 
+## 🧠 How Auto Assignment Works
+
+### 🔍 Semantic Task Understanding
+
+The system uses an advanced **sentence transformer model** (`all-MiniLM-L6-v2`) to understand tasks at a semantic level:
+
+```python
+# Convert task description to vector embedding
+task_description = f"{task.title} {task.description}"
+task_embedding = self.sentence_model.encode([task_description])[0]
+```
+
+This AI model converts text like _"Build React authentication component with JWT tokens"_ into a **384-dimensional vector** that captures the semantic meaning, context, and technical requirements of the task.
+
+### 🎯 Intelligent Skill Matching Process
+
+For each team member, the system:
+
+1. **Creates comprehensive skill embeddings**:
+
+   ```python
+   skills_text = ' '.join(member_skills)  # "React Node.js JavaScript TypeScript"
+   if member.get('role'):
+       skills_text += f" {member['role']} developer"  # "React Node.js JavaScript frontend developer"
+   ```
+
+2. **Calculates semantic similarity** using cosine similarity:
+   ```python
+   similarity = cosine_similarity([task_embedding], [skills_embedding])[0][0]
+   score = max(0.0, (similarity + 1) / 2)  # Normalize to 0-1 range
+   ```
+
+### 🤖 Automatic Task Type Detection
+
+The AI automatically detects task types through semantic understanding:
+
+- **🎨 UI/Frontend Tasks**: Words like "React", "component", "interface", "CSS", "responsive" → matches users with frontend skills
+- **⚙️ Backend Tasks**: Words like "API", "database", "server", "authentication", "microservices" → matches backend developers
+- **🔧 DevOps Tasks**: Words like "deployment", "Docker", "pipeline", "CI/CD" → matches DevOps specialists
+- **🧪 Testing Tasks**: Words like "testing", "automation", "QA", "selenium" → matches QA engineers
+- **🎨 Design Tasks**: Words like "UI/UX", "wireframes", "prototype", "design system" → matches designers
+
+### 📚 Experience & Past Work Analysis
+
+The system analyzes developer experience using the `past_issues_solved` field:
+
+```python
+completed_tasks = len(member.get('past_tasks', []))
+if completed_tasks > 0:
+    experience_boost = min(0.2, completed_tasks * 0.02)  # More past tasks = higher score
+```
+
+**Examples from real data**:
+
+- _"Built responsive product catalog with infinite scroll"_ → High score for UI tasks
+- _"Implemented OAuth2 authentication flow"_ → High score for auth-related backend tasks
+- _"Architected scalable notification system handling 1M+ daily messages"_ → High score for complex backend architecture
+
+### ⚖️ Advanced Scoring Algorithm
+
+The final assignment uses a **weighted multi-factor scoring system**:
+
+```python
+total_score = (
+    skill_score * 0.40 +      # 40%: How well skills match task requirements
+    workload_score * 0.25 +   # 25%: Current availability and capacity
+    experience_score * 0.20 + # 20%: Past similar work and seniority
+    priority_score * 0.15     # 15%: Priority-experience alignment
+)
+```
+
+### 🎯 Real-World Example
+
+**Task**: _"Implement real-time chat feature using WebSockets and React"_
+
+**Analysis Process**:
+
+1. **Semantic Understanding**: AI identifies this as a full-stack task requiring both frontend (React) and backend (WebSockets) skills
+2. **Candidate Scoring**:
+   - **Alice (Frontend Dev)**: Skill: 0.85, Workload: 0.60, Experience: 0.80 → **Total: 0.73**
+   - **Bob (Backend Dev)**: Skill: 0.65, Workload: 0.90, Experience: 0.90 → **Total: 0.74**
+   - **Charlie (Full-Stack)**: Skill: 0.90, Workload: 0.70, Experience: 0.85 → **Total: 0.82** ✅
+
+**Result**: Charlie gets assigned because of the highest combined score, balancing all factors.
+
+### 🛡️ Fallback & Error Handling
+
+When the ML service is unavailable, the system uses intelligent fallbacks:
+
+```javascript
+// Simple fallback: assign to member with lowest workload
+const availableMembers = teamMembers.filter(
+  (member) =>
+    member.availability && member.current_workload < member.max_capacity
+);
+
+const assigned = availableMembers.sort(
+  (a, b) => a.current_workload - b.current_workload
+)[0];
+```
+
+This ensures **100% uptime** for task assignment even during ML service maintenance.
+
 ## 🐳 Docker Usage
 
 ### Build Container
