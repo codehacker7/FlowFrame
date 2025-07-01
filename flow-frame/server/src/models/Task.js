@@ -1,27 +1,35 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 const { Schema, Types } = mongoose;
 
 const taskSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
-    description: { type: String, default: '' },
+    description: { type: String, default: "" },
     estimatedHours: { type: Number, min: 0 },
-    assignee: { type: String, default: null },
-      status: { type: String, default: 'todo' },
+    assignee: {
+      type: Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    status: {
+      type: String,
+      enum: ["todo", "in-progress", "done"],
+      default: "todo",
+    },
     priority: {
       type: String,
-      enum: ['low', 'medium', 'high'],
-      default: 'medium',
+      enum: ["low", "medium", "high"],
+      default: "medium",
     },
     featureId: {
       type: Types.ObjectId,
-      ref: 'Feature',
+      ref: "Feature",
       index: true,
       required: true,
     },
     sprintId: {
       type: Types.ObjectId,
-      ref: 'Sprint',
+      ref: "Sprint",
       index: true,
       required: true,
     },
@@ -29,4 +37,4 @@ const taskSchema = new Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('Task', taskSchema);
+module.exports = mongoose.model("Task", taskSchema);
