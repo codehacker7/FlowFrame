@@ -1,6 +1,9 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 const TaskCardBoard = ({ task, features = [], onDragStart, onClick, isUpdating = false }) => {
+  const navigate = useNavigate();
+
   const assigneeName = task.assignee?.name || task.assignee?.email || task.assignee;
   
   const getFeatureName = () => {
@@ -27,7 +30,7 @@ const TaskCardBoard = ({ task, features = [], onDragStart, onClick, isUpdating =
   const handleClick = e => {
     e.preventDefault();
     e.stopPropagation();
-    onClick(task);
+    navigate(`/task/${task._id || task.id}`);
   };
 
   const handleDragStart = e => {
