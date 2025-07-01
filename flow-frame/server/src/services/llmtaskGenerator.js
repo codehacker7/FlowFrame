@@ -1,6 +1,31 @@
 const { v4: uuidv4 } = require("uuid");
 const fetch = (...args) => import("node-fetch").then(mod => mod.default(...args));
 
+async function getEmbedding(text) {
+  const EMBED_SERVER_URL = process.env.EMBED_SERVER_URL || "http://127.0.0.1:5005/embed";
+  const res = await fetch(EMBED_SERVER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ texts: [text] })
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to get embedding from local server");
+  }
+
+  const embeddings = await res.json();
+  return embeddings[0];
+}
+
+function cosineSimilarity(vecA, vecB) {
+  const dot = vecA.reduce((sum, a, i) => sum + a * vecB[i], 0);
+  const magA = Math.sqrt(vecA.reduce((sum, a) => sum + a * a, 0));
+  const magB = Math.sqrt(vecB.reduce((sum, b) => sum + b * b, 0));
+  return dot / (magA * magB);
+}
+
 function preprocessPrompt(prompt) {
   return prompt.length < 10
     ? `Build a feature for: ${prompt}`
@@ -30,6 +55,8 @@ For features that span multiple sprints, break them down into smaller, sprint-sp
 
 A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 
+A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
+
 Return JSON in this format:
 
 [
@@ -41,10 +68,12 @@ Return JSON in this format:
         "featureTitle": "string",
         "featureDescription": "string",
         "priority": "low" | "medium" | "high",
+        "priority": "low" | "medium" | "high",
         "sprintSpecificTasks": [
           {
             "title": "string",
             "description": "string",
+            "priority": "low" | "medium" | "high",
             "priority": "low" | "medium" | "high",
             "estimatedHours": number
           }
@@ -56,10 +85,12 @@ Return JSON in this format:
 
 Guidelines:
 - If a feature is too large for one sprint, include that feature in multiple sprints and create sprint-specific tasks
+- If a feature is too large for one sprint, include that feature in multiple sprints and create sprint-specific tasks
 - Each sprint should have 2-4 features
 - Each feature should have 2-4 tasks for that specific sprint
 - Tasks should be concrete and actionable
 - Estimated hours should be realistic (1-8 hours per task)
+- A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 - A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 
 Task Guidelines:
@@ -73,6 +104,8 @@ Task Guidelines:
 - Specify expected inputs/outputs or API endpoints when relevant
 - Focus on implementing features, not setting up the project structure
 - Avoid using URLs in task titles - mention library names without URLs (e.g., "Use Faker.js for mock data" instead of "https://faker.js/ generated mock data")
+- Use lowercase priority values: "low", "medium", "high" (not "Low", "Medium", "High")
+- Consider the context from attached documents when generating tasks and features
 - Use lowercase priority values: "low", "medium", "high" (not "Low", "Medium", "High")
 - Consider the context from attached documents when generating tasks and features
 
@@ -126,43 +159,14 @@ Do NOT add any extra text. Just the raw JSON array.`
   }
 
   try {
-    // Clean the response to handle special characters
-    let cleanedReply = rawReply
-      .replace(/```json/g, "")
-      .replace(/```/g, "")
-      .trim();
-    
-    let sprintsFromLLM;
-    try {
-      sprintsFromLLM = JSON.parse(cleanedReply);
-    } catch (parseError) {
-      console.log("Initial JSON parse failed, attempting to fix common issues...");
-      
-      let fixedReply = cleanedReply;
-      
-      // Fix unescaped forward slashes in URLs
-      fixedReply = fixedReply.replace(/(https?:\/\/[^"]*)/g, (match) => {
-        return match.replace(/\//g, '\\/');
-      });
-
-      fixedReply = fixedReply.replace(/\\/g, '\\\\');
-      fixedReply = fixedReply.replace(/\n/g, '\\n');
-      fixedReply = fixedReply.replace(/\r/g, '\\r');
-      fixedReply = fixedReply.replace(/\t/g, '\\t');
-      
-      try {
-        sprintsFromLLM = JSON.parse(fixedReply);
-      } catch (secondError) {
-        console.error("JSON parse failed after fixes:", secondError);
-        console.log("Raw reply:\n", rawReply);
-        throw new Error('Failed to parse LLM response. Server error. Please try again later.');
-      }
-    }
+    let cleanedReply = rawReply.replace(/```json/g, "").replace(/```/g, "").trim();
+    // cleanedReply = cleanedReply.replace(/\/\/[^\n\r]*/g, "");
+    let sprintsFromLLM = JSON.parse(cleanedReply);
 
     const sprints = {};
     const features = {};
     const tasks = {};
-
+    const seenEmbeddings = [];
     const baseDate = new Date();
 
     for (let sprintIndex = 0; sprintIndex < sprintsFromLLM.length; sprintIndex++) {
@@ -172,15 +176,25 @@ Do NOT add any extra text. Just the raw JSON array.`
 
       const sprintStartDate = new Date(baseDate);
       sprintStartDate.setDate(sprintStartDate.getDate() + sprintIndex * 14);
-      
       const sprintEndDate = new Date(sprintStartDate);
-      sprintEndDate.setDate(sprintEndDate.getDate() + 13); // 2-week sprint (14 days inclusive)
+      sprintEndDate.setDate(sprintEndDate.getDate() + 13);
 
       for (const featureData of sprintData.features) {
         const featureId = uuidv4();
         const taskIds = [];
 
         for (const task of featureData.sprintSpecificTasks) {
+          const taskEmbedding = await getEmbedding(task.title);
+          const isSimilar = seenEmbeddings.some(existing =>
+            cosineSimilarity(taskEmbedding, existing.embedding) > 0.9
+          );
+          if (isSimilar) {
+            console.warn(`Skipped semantically similar task: "${task.title}"`);
+            continue;
+          }
+
+          seenEmbeddings.push({ title: task.title, embedding: taskEmbedding });
+
           const taskId = uuidv4();
           tasks[taskId] = {
             id: taskId,
@@ -203,7 +217,6 @@ Do NOT add any extra text. Just the raw JSON array.`
           priority: featureData.priority || "Medium",
           taskIds,
         };
-
         featureIds.push(featureId);
       }
 
@@ -217,11 +230,7 @@ Do NOT add any extra text. Just the raw JSON array.`
       };
     }
 
-    return {
-      sprints,
-      features,
-      tasks
-    };
+    return { sprints, features, tasks };
   } catch (err) {
     console.error("JSON parse failed:\n", err);
     console.log("Raw reply:\n", rawReply);
