@@ -160,7 +160,7 @@ router.put(
 
 /**
  * DELETE /tasks/:taskId
- * Removes the task and cleans up the feature’s taskIds array.
+ * Removes the task and cleans up the feature's taskIds array.
  */
 router.delete(
   "/:taskId",
@@ -211,19 +211,32 @@ router.patch(
     const { taskId } = req.params;
     const { status } = req.body;
 
+    // Validate taskId format
+    if (!mongoose.Types.ObjectId.isValid(taskId)) {
+      return res.status(400).json({ message: "Invalid task ID format" });
+    }
+
+    // Validate status is provided
     if (!status) {
       return res.status(400).json({ message: "Status is required" });
     }
 
-    if (!["todo", "in-progress", "done"].includes(status)) {
+    // Validate status value
+    const validStatuses = ["todo", "in-progress", "done"];
+    if (!validStatuses.includes(status)) {
       return res.status(400).json({
-        message: "Status must be one of: todo, in-progress, done",
+        message: `Status must be one of: ${validStatuses.join(", ")}`,
       });
     }
 
     const task = await Task.findById(taskId);
     if (!task) {
       return res.status(404).json({ message: "Task not found" });
+    }
+
+    // Check if status is actually changing
+    if (task.status === status) {
+      return res.json(task); // Return current task if no change
     }
 
     const updatedTask = await Task.findByIdAndUpdate(

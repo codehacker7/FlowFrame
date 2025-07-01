@@ -16,10 +16,15 @@ const KanbanBoard = () => {
   const sprintList = Object.values(sprintsObj);
   const tasksObj = useSelector((state) => state.project.data.tasks);
   const tasks = Object.values(tasksObj);
+  const featuresObj = useSelector((state) => state.project.data.features);
+  const features = Object.values(featuresObj);
+  const loading = useSelector((state) => state.project.loading);
+  const error = useSelector((state) => state.project.error);
 
   const [selectedSprintId, setSelectedSprintId] = useState("");
   const [draggedTask, setDraggedTask] = useState(null);
   const [isProjectManager, setIsProjectManager] = useState(false);
+  const [updatingTaskId, setUpdatingTaskId] = useState(null);
 
   useEffect(() => {
     dispatch(fetchProjectData());
@@ -45,6 +50,24 @@ const KanbanBoard = () => {
 
   const handleCreateSprint = () => {
     navigate("/epic-generator");
+  };
+
+  const handleDrop = async (e, status) => {
+    e.preventDefault();
+    if (draggedTask) {
+      setUpdatingTaskId(draggedTask._id);
+      try {
+        await dispatch(updateTaskStatus({ id: draggedTask._id, status })).unwrap();
+        // Show success feedback
+        console.log(`Task "${draggedTask.title}" moved to ${status}`);
+      } catch (error) {
+        console.error('Failed to update task status:', error);
+        // You could add a toast notification here
+      } finally {
+        setUpdatingTaskId(null);
+        setDraggedTask(null);
+      }
+    }
   };
 
   // Handle empty state when no sprints exist
@@ -178,16 +201,17 @@ const KanbanBoard = () => {
     e.preventDefault();
   };
 
-  const handleDrop = (e, status) => {
-    e.preventDefault();
-    if (draggedTask) {
-      dispatch(updateTaskStatus({ id: draggedTask._id, status }));
-      setDraggedTask(null);
-    }
-  };
-
   return (
     <div className="flex flex-col gap-4 h-full">
+      {/* Error Display */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+          <p className="text-red-800 text-sm">
+            Error: {error}
+          </p>
+        </div>
+      )}
+
       <div className="self-start">
         <select
           className="border border-gray-300 rounded px-3 py-1 text-sm shadow-sm"
@@ -227,8 +251,10 @@ const KanbanBoard = () => {
                 <TaskCardBoard
                   key={task._id}
                   task={task}
+                  features={features}
                   onDragStart={() => handleDragStart(task)}
                   onClick={() => {}}
+                  isUpdating={updatingTaskId === task._id}
                 />
               ))}
               {getTasksByStatus(column.id).length === 0 && (

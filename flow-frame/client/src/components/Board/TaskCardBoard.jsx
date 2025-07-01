@@ -1,7 +1,16 @@
 import React from 'react';
 
-const TaskCardBoard = ({ task, onDragStart, onClick }) => {
+const TaskCardBoard = ({ task, features = [], onDragStart, onClick, isUpdating = false }) => {
   const assigneeName = task.assignee?.name || task.assignee?.email || task.assignee;
+  
+  const getFeatureName = () => {
+    if (!task.featureId) return null;
+    const feature = features.find(f => f._id === task.featureId);
+    return feature?.title || 'Unknown Feature';
+  };
+
+  const featureName = getFeatureName();
+
   const getPriorityColor = priority => {
     switch (priority) {
       case 'high':
@@ -34,18 +43,26 @@ const TaskCardBoard = ({ task, onDragStart, onClick }) => {
 
   return (
     <div
-      draggable
+      draggable={!isUpdating}
       onDragStart={handleDragStart}
       onClick={handleClick}
-      className="p-4 bg-white rounded-lg border border-gray-200 hover:shadow-md transition-all cursor-pointer group"
+      className={`p-4 bg-white rounded-lg border border-gray-200 hover:shadow-md transition-all cursor-pointer group ${
+        isUpdating ? 'opacity-60 cursor-not-allowed' : ''
+      }`}
     >
+      {isUpdating && (
+        <div className="absolute inset-0 bg-blue-50 bg-opacity-50 rounded-lg flex items-center justify-center">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+        </div>
+      )}
+
       <div className="flex items-center justify-between mb-2">
         <div
           className={`w-2 h-2 rounded-full ${getPriorityColor(task.priority)}`}
         />
-        {task.epic && (
-          <span className="px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-700">
-            {task.epic}
+        {featureName && (
+          <span className="px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-700">
+            {featureName}
           </span>
         )}
       </div>

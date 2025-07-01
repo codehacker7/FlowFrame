@@ -72,6 +72,25 @@ export const updateTask = createAsyncThunk("tasks/update", async (task) => {
   return res.data; // return the updated task from backend
 });
 
+export const updateTaskStatus = createAsyncThunk(
+  "tasks/updateStatus",
+  async ({ id, status }, thunkAPI) => {
+    const { project } = thunkAPI.getState();
+    const task = project.data.tasks[id];
+    
+    if (!task) {
+      throw new Error(`Task with id ${id} not found`);
+    }
+
+    // Send only the status update to the backend using PATCH
+    const res = await axios.patch(`/api/tasks/${id}/status`, {
+      status
+    });
+    
+    return res.data;
+  }
+);
+
 export const deleteTask = createAsyncThunk("tasks/delete", async (taskId) => {
   await axios.delete(`/api/tasks/${taskId}`);
   return taskId;
@@ -87,23 +106,20 @@ const projectSlice = createSlice({
       features: {},
       tasks: {},
     },
+    loading: false,
+    error: null,
   },
-  reducers: {
-    updateTaskStatus: (state, action) => {
-      const { id, status } = action.payload;
-      const task = state.data.tasks?.[id];
-      if (task) {
-        task.status = status;
-      } else {
-        console.warn(`Task with id ${id} not found`);
-      }
-    },
-  },
+  reducers: {},
   extraReducers: (builder) => {
     builder
 
       //----- FETCH PROJECT -----
+      .addCase(fetchProjectData.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(fetchProjectData.fulfilled, (state, action) => {
+        state.loading = false;
         const raw = action.payload;
         console.log("raw is ", raw);
 
@@ -118,6 +134,10 @@ const projectSlice = createSlice({
           ),
           tasks: Object.fromEntries((raw.taskIds || []).map((t) => [t._id, t])),
         };
+      })
+      .addCase(fetchProjectData.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message;
       })
       // ----- CREATE PROJECT -----
       .addCase(createProject.fulfilled, (state, action) => {
@@ -193,6 +213,27 @@ const projectSlice = createSlice({
         }
       })
 
+      // ----- UPDATE TASK STATUS -----
+      .addCase(updateTaskStatus.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateTaskStatus.fulfilled, (state, action) => {
+        state.loading = false;
+        const updatedTask = action.payload;
+        const { _id } = updatedTask;
+        
+        // Update the task with the response from backend
+        if (state.data.tasks[_id]) {
+          state.data.tasks[_id] = updatedTask;
+        }
+      })
+      .addCase(updateTaskStatus.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message;
+        console.error('Failed to update task status:', action.error.message);
+      })
+
       // ----- DELETE TASK -----
       .addCase(deleteTask.fulfilled, (state, action) => {
         const taskId = action.payload;
@@ -215,4 +256,3 @@ const projectSlice = createSlice({
 });
 
 export default projectSlice.reducer;
-export const { updateTaskStatus } = projectSlice.actions;
