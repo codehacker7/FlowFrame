@@ -19,7 +19,10 @@ const TaskCard = ({
   openModal,
 }) => {
   const task = useSelector(state => state.aiEpic.data.tasks[taskId]);
+  const users = useSelector(state => state.users.data);
   const dispatch = useDispatch();
+  
+  const assignee = users.find(user => user._id === task.assignee);
   const onTaskEdit = task => {
     openModal(EditTaskModal, {
       item: task,
@@ -95,12 +98,12 @@ const TaskCard = ({
                     {task.estimatedHours}h
                   </span>
                 </span>
-                {task.assignee && (
+                {assignee && (
                   <span
                     className="font-medium"
                     style={{ color: 'var(--color-primary)' }}
                   >
-                    {task.assignee}
+                    {assignee.name || assignee.email}
                   </span>
                 )}
                 <span
@@ -127,7 +130,7 @@ const TaskCard = ({
                 <Edit3 size={14} style={{ color: 'var(--color-primary)' }} />
               </button>
 
-              {!task.assignee && (
+              {!assignee && (
                 <button
                   onClick={() => onAutoAssignTask(task.id)}
                   className="p-1.5 hover:bg-primary/10 rounded transition-colors"
