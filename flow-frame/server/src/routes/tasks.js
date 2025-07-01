@@ -162,7 +162,7 @@ router.put(
 
 /**
  * DELETE /tasks/:taskId
- * Removes the task and cleans up the feature’s taskIds array.
+ * Removes the task and cleans up the feature's taskIds array.
  */
 router.delete(
   "/:taskId",

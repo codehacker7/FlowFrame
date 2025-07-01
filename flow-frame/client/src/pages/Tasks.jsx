@@ -9,6 +9,7 @@ import {
 } from "../data/staticData";
 import { Portal } from "@radix-ui/react-portal";
 import { createProject } from "@/redux/slices/projectSlice.js";
+import { fetchUsers } from "@/redux/slices/userSlice.js";
 import { useNavigate } from "react-router-dom";
 
 const Tasks = () => {
@@ -17,6 +18,8 @@ const Tasks = () => {
   );
 
   const scrollRef = useRef(null);
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -27,8 +30,9 @@ const Tasks = () => {
     }
   }, []);
 
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
+  useEffect(() => {
+    dispatch(fetchUsers());
+  }, [dispatch]);
 
   const [expandedFeatures, setExpandedFeatures] = useState(
     new Set(Object.keys(features)),

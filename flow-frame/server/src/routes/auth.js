@@ -1,47 +1,249 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
-const { sign } = require('../utils/auth');
+const Invite = require('../models/Invite');
+const { sign, requireAuth } = require('../utils/auth');
+const { sendEmailVerification } = require('../utils/email');
 const router = express.Router();
 
 /* POST /api/auth/signup */
 router.post(
   '/signup',
-  body('email').isEmail(),
-  body('password').isLength({ min: 6 }),
+  body('email')
+    .isEmail()
+    .withMessage('Please enter a valid email address'),
+  body('password')
+    .isLength({ min: 6 })
+    .withMessage('Password must be at least 6 characters long'),
+  body('firstName')
+    .notEmpty()
+    .withMessage('First name is required'),
+  body('lastName')
+    .notEmpty()
+    .withMessage('Last name is required'),
+  body('inviteToken').optional(),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty())
       return res.status(400).json({ errors: errors.array() });
-
-    const { email, password } = req.body;
-    if (await User.exists({ email })) {
-      return res.status(409).json({ error: 'Email already in use' });
+    const { email, password, firstName, lastName, inviteToken } = req.body;
+    try {
+      if (await User.exists({ email })) {
+        return res.status(409).json({ error: 'Email already in use' });
+      }
+      let invite = null;
+      let invitedBy = null;
+      let assignedRole = 'user';
+      if (inviteToken) {
+        invite = await Invite.findOne({ token: inviteToken, isUsed: false });
+        if (!invite) {
+          return res.status(400).json({ error: 'Invalid invitation token' });
+        }
+        if (invite.isExpired()) {
+          return res.status(400).json({ error: 'Invitation has expired' });
+        }
+        if (invite.email.toLowerCase() !== email.toLowerCase()) {
+          return res.status(400).json({ error: 'Email does not match invitation' });
+        }
+        invitedBy = invite.invitedBy;
+        assignedRole = invite.role;
+      }
+      const user = new User({
+        email,
+        password,
+        name: `${firstName} ${lastName}`,
+        roles: [assignedRole],
+        invitedBy,
+      });
+      user.emailVerificationToken = require('crypto').randomBytes(32).toString('hex');
+      user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      await user.save();
+      if (invite) {
+        invite.isUsed = true;
+        await invite.save();
+      }
+      const emailSent = await sendEmailVerification(email, user.emailVerificationToken);
+      if (!emailSent) {
+        console.error('Failed to send verification email for:', email);
+      }
+      res.status(201).json({
+        message: 'Account created successfully. Please check your email to verify your account.',
+        user: {
+          email: user.email,
+          name: user.name,
+          roles: user.roles,
+          isEmailVerified: user.isEmailVerified
+        },
+      });
+    } catch (error) {
+      console.error('Error during signup:', error);
+      res.status(500).json({ error: 'Server error' });
     }
-
-    const user = await User.create({ email, password });
-    res.status(201).json({
-      token: sign(user),
-      user: { email: user.email, roles: user.roles },
-    });
   }
 );
 
-/* POST /api/auth/login */
 router.post(
   '/login',
-  body('email').isEmail(),
-  body('password').exists(),
+  body('email')
+    .isEmail()
+    .withMessage('Please enter a valid email address'),
+  body('password')
+    .notEmpty()
+    .withMessage('Password is required'),
   async (req, res) => {
     const { email, password } = req.body;
-    const user = await User.findOne({ email });
-    if (!user || !(await user.matches(password)))
-      return res.status(401).json({ error: 'Invalid credentials' });
+    try {
+      const user = await User.findOne({ email });
+      if (!user || !(await user.matches(password))) {
+        return res.status(401).json({ error: 'Invalid email or password' });
+      }
+      if (!user.isEmailVerified) {
+        return res.status(403).json({
+          error: 'Email not verified. Please check your email and click the verification link.',
+          needsVerification: true
+        });
+      }
+      res.json({
+        token: sign(user),
+        user: {
+          email: user.email,
+          name: user.name,
+          roles: user.roles,
+          isEmailVerified: user.isEmailVerified
+        },
+      });
+    } catch (error) {
+      console.error('Error during login:', error);
+      res.status(500).json({ error: 'Server error' });
+    }
+  }
+);
 
-    res.json({
-      token: sign(user),
-      user: { email: user.email, roles: user.roles },
-    });
+router.post(
+  '/verify-email',
+  body('token')
+    .notEmpty()
+    .withMessage('Verification token is required'),
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const { token } = req.body;
+    try {
+      const user = await User.findOne({
+        emailVerificationToken: token,
+        isEmailVerified: false
+      });
+      if (!user) {
+        return res.status(400).json({ error: 'Invalid verification token' });
+      }
+      if (user.emailVerificationExpiresAt < new Date()) {
+        return res.status(400).json({ error: 'Verification token has expired' });
+      }
+      user.isEmailVerified = true;
+      user.emailVerificationToken = undefined;
+      user.emailVerificationExpiresAt = undefined;
+      await user.save();
+      res.json({
+        message: 'Email verified successfully',
+        user: {
+          email: user.email,
+          name: user.name,
+          isEmailVerified: user.isEmailVerified
+        },
+      });
+    } catch (error) {
+      console.error('Error during email verification:', error);
+      res.status(500).json({ error: 'Server error' });
+    }
+  }
+);
+
+router.post(
+  '/resend-verification',
+  body('email')
+    .isEmail()
+    .withMessage('Please enter a valid email address'),
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const { email } = req.body;
+    try {
+      const user = await User.findOne({ email, isEmailVerified: false });
+      if (!user) {
+        return res.status(404).json({ error: 'User not found or already verified' });
+      }
+      user.emailVerificationToken = require('crypto').randomBytes(32).toString('hex');
+      user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      await user.save();
+      const emailSent = await sendEmailVerification(email, user.emailVerificationToken);
+      if (!emailSent) {
+        return res.status(500).json({ error: 'Failed to send verification email' });
+      }
+      res.json({ message: 'Verification email sent successfully' });
+    } catch (error) {
+      console.error('Error resending verification:', error);
+      res.status(500).json({ error: 'Server error' });
+    }
+  }
+);
+
+router.post(
+  '/update-password',
+  requireAuth,
+  body('currentPassword').notEmpty(),
+  body('newPassword').isLength({ min: 6 }),
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { currentPassword, newPassword } = req.body;
+    const userId = req.user._id;
+
+    try {
+      const user = await User.findById(userId);
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      if (!(await user.matches(currentPassword))) {
+        return res.status(400).json({ error: 'Current password is incorrect' });
+      }
+
+      user.password = newPassword;
+      await user.save();
+
+      res.json({ message: 'Password updated successfully' });
+    } catch (error) {
+      console.error('Error updating password:', error);
+      res.status(500).json({ error: 'Server error' });
+    }
+  }
+);
+
+router.patch(
+  '/skills',
+  requireAuth,
+  body('skills').isArray().withMessage('Skills must be an array'),
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const { skills } = req.body;
+    const allowedRoles = ['developer', 'designer', 'tester'];
+    const user = req.user;
+    if (!user.roles.some(role => allowedRoles.includes(role))) {
+      return res.status(403).json({ error: 'Only developers, designers, and testers can update skills.' });
+    }
+    user.skills = skills;
+    await user.save();
+    res.json({ message: 'Skills updated successfully', skills: user.skills });
   }
 );
 

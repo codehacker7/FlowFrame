@@ -31,7 +31,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchUsers } from '@/redux/slices/userSlice';
 
 export const ModalType = {
   TASK: 'task',
@@ -47,7 +48,7 @@ const itemSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
   priority: z.enum(['low', 'medium', 'high']),
-  assignee: z.string().optional(),
+  assignee: z.string().optional(), // This will be a User ID
   estimatedHours: z.number().optional(),
   featureId: z.string().optional(),
   sprintId: z.string().optional(),
@@ -63,12 +64,14 @@ const EditTaskModal = ({
   onDelete,
   selectedProject,
 }) => {
+  const dispatch = useDispatch();
   const [isCreatingNewFeature, setIsCreatingNewFeature] = useState(false);
   const [newFeatureTitle, setNewFeatureTitle] = useState('');
   const [newFeatureDescription, setNewFeatureDescription] = useState('');
   const [newFeaturePriority, setNewFeaturePriority] = useState('medium');
 
   const { features, sprints } = useSelector(state => state.aiEpic.data);
+  const users = useSelector(state => state.users.data);
 
   const form = useForm({
     resolver: zodResolver(itemSchema),
@@ -80,7 +83,7 @@ const EditTaskModal = ({
         title: item.title || '',
         description: item.description || '',
         priority: item.priority || 'medium',
-        assignee: item.assignee || '',
+        assignee: item.assignee || 'none',
         estimatedHours: item.estimatedHours || 0,
         featureId: item.featureId || '',
         sprintId: item.sprintId || '',
@@ -94,6 +97,13 @@ const EditTaskModal = ({
     setNewFeaturePriority('medium');
   }, [item, form, mode]);
 
+  // Fetch users when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      dispatch(fetchUsers());
+    }
+  }, [isOpen, dispatch]);
+
   const onSubmit = data => {
     if (!selectedProject) return;
 
@@ -102,7 +112,7 @@ const EditTaskModal = ({
       title: data.title,
       description: data.description,
       priority: data.priority,
-      assignee: data.assignee || undefined,
+      assignee: data.assignee === 'none' ? undefined : data.assignee,
       estimatedHours: data.estimatedHours,
       projectId: selectedProject.id,
       createdAt: item?.createdAt || new Date().toString(),
@@ -375,9 +385,24 @@ const EditTaskModal = ({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Assignee</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter assignee..." {...field} />
-                      </FormControl>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select assignee" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="none">No assignee</SelectItem>
+                          {users.map(user => (
+                            <SelectItem key={user._id} value={user._id}>
+                              {user.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
