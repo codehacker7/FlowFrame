@@ -254,16 +254,13 @@ router.post(
 
     console.log(`🎯 Assignment request for task ${taskId}, auto: ${auto}, userId: ${userId}`);
 
-    // Find the task
-    const project = await Project.findOne({});
-    if (!project) {
-      return res.status(404).json({ message: 'Project not found' });
-    }
-
-    const task = project.tasks.get(taskId);
+    // Find the task directly from Task model
+    const task = await Task.findById(taskId);
     if (!task) {
       return res.status(404).json({ message: 'Task not found' });
     }
+
+    console.log(`📋 Found task: "${task.title}", current assignee: "${task.assignee}"`);
 
     // Manual assignment override
     if (!auto && userId) {
@@ -272,25 +269,38 @@ router.post(
         return res.status(404).json({ message: 'User not found' });
       }
 
-      // Update task assignment
-      task.assignee = user.email;
-      project.tasks.set(taskId, task);
+      // Update task assignment - use name instead of email
+      const previousAssignee = task.assignee;
+      const assigneeName = user.name || user.email;
+      task.assignee = assigneeName;
+      await task.save();
 
       // Update user workload
       user.current_workload = (user.current_workload || 0) + (task.estimatedHours || 0);
-      await Promise.all([project.save(), user.save()]);
+      await user.save();
+
+      console.log(`✅ Task "${task.title}" manually assigned from "${previousAssignee}" to "${assigneeName}"`);
 
       return res.json({
         success: true,
-        message: 'Task assigned manually',
+        message: `Task assigned manually to ${assigneeName}`,
         assignment: {
           userId: user._id.toString(),
-          userName: user.name,
+          userName: user.name || user.email,
           userEmail: user.email,
           confidence: 1.0,
           reasoning: { method: 'manual', reason: 'Manually assigned by user' },
         },
-        task: task,
+        task: {
+          id: task._id.toString(),
+          title: task.title,
+          description: task.description,
+          assignee: task.assignee,
+          priority: task.priority,
+          estimatedHours: task.estimatedHours,
+          status: task.status,
+        },
+        previousAssignee: previousAssignee,
       });
     }
 
@@ -308,8 +318,19 @@ router.post(
         });
       }
 
+      // Transform task data for ML service
+      const taskForML = {
+        id: task._id.toString(),
+        title: task.title,
+        description: task.description,
+        priority: task.priority,
+        estimated_hours: task.estimatedHours,
+        feature_id: task.featureId?.toString(),
+        sprint_id: task.sprintId?.toString(),
+      };
+
       // Call ML service
-      const mlResult = await mlService.assignTask(task, teamMembers);
+      const mlResult = await mlService.assignTask(taskForML, teamMembers);
 
       if (!mlResult.success) {
         return res.status(400).json(mlResult);
@@ -318,14 +339,41 @@ router.post(
       // Update task assignment
       const assignedUser = await User.findById(mlResult.assignment.userId);
       if (!assignedUser) {
-        return res.status(404).json({
-          success: false,
-          message: 'Assigned user not found in database',
+        // Fallback case: if user not found in DB but ML service returned assignment,
+        // use the name/email from ML response directly
+        console.log(`⚠️ User ${mlResult.assignment.userId} not found in database, using ML response data`);
+        
+        const previousAssignee = task.assignee;
+        task.assignee = mlResult.assignment.userName || mlResult.assignment.userEmail;
+        await task.save();
+
+        console.log(`✅ Task "${task.title}" ML-assigned from "${previousAssignee}" to ${task.assignee} (fallback)`);
+
+        return res.json({
+          success: true,
+          message: mlResult.message,
+          assignment: mlResult.assignment,
+          alternatives: mlResult.alternatives,
+          task: {
+            id: task._id.toString(),
+            title: task.title,
+            description: task.description,
+            assignee: task.assignee,
+            priority: task.priority,
+            estimatedHours: task.estimatedHours,
+            status: task.status,
+          },
+          previousAssignee: previousAssignee,
         });
       }
 
-      task.assignee = assignedUser.email;
-      project.tasks.set(taskId, task);
+      // Store previous assignee for logging
+      const previousAssignee = task.assignee;
+      
+      // Update task assignee to user name (with email fallback if name not set)
+      const assigneeName = assignedUser.name || assignedUser.email;
+      task.assignee = assigneeName;
+      await task.save();
 
       // Update user workload in both systems
       const workloadIncrease = task.estimatedHours || 0;
@@ -333,19 +381,27 @@ router.post(
 
       // Save changes and update ML service workload
       await Promise.all([
-        project.save(),
         assignedUser.save(),
         mlService.updateUserWorkload(mlResult.assignment.userId, workloadIncrease),
       ]);
 
-      console.log(`✅ Task ${taskId} assigned to ${assignedUser.name} (confidence: ${mlResult.assignment.confidence})`);
+      console.log(`✅ Task "${task.title}" ML-assigned from "${previousAssignee}" to ${assigneeName} (confidence: ${mlResult.assignment.confidence})`);
 
       return res.json({
         success: true,
         message: mlResult.message,
         assignment: mlResult.assignment,
         alternatives: mlResult.alternatives,
-        task: task,
+        task: {
+          id: task._id.toString(),
+          title: task.title,
+          description: task.description,
+          assignee: task.assignee,
+          priority: task.priority,
+          estimatedHours: task.estimatedHours,
+          status: task.status,
+        },
+        previousAssignee: previousAssignee,
       });
 
     } catch (error) {

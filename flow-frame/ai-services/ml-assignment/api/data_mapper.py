@@ -26,33 +26,28 @@ class ProjectDataMapper:
         Fetch users from Node.js auth system and map to ML format
         """
         try:
-            # Test connection to Node.js backend
-            response = await self.client.get(f"{self.api_base_url}/api/hello")
+            # Fetch real user data from Node.js backend
+            response = await self.client.get(f"{self.api_base_url}/api/auth/users")
             
             if response.status_code == 200:
-                logger.info("Successfully connected to Node.js backend")
-                
-                # For now, return mock data structure
-                # In future steps, this will fetch real user data
-                return [
-                    {
-                        "id": "test_user_1",
-                        "name": "Test User",
-                        "email": "test@example.com",
-                        "skills": ["React", "Node.js"],
-                        "role": "frontend",
-                        "current_workload": 3,
-                        "max_capacity": 8,
-                        "availability": True,
-                        "experience_level": "mid"
-                    }
-                ]
+                data = response.json()
+                if data.get('success') and data.get('users'):
+                    users = data['users']
+                    logger.info(f"Successfully fetched {len(users)} users from Node.js backend")
+                    
+                    # Transform users to ML format (they're already in the right format from Node.js)
+                    return users
+                else:
+                    logger.warning("Node.js returned success=false or no users")
+                    return []
             else:
-                logger.error("Failed to connect to Node.js backend", status=response.status_code)
+                logger.error("Failed to fetch users from Node.js backend", 
+                           status=response.status_code, 
+                           response=response.text[:200])
                 return []
                 
         except Exception as e:
-            logger.error("Error connecting to Node.js backend", error=str(e))
+            logger.error("Error fetching users from Node.js backend", error=str(e))
             return []
     
     def load_local_users(self) -> List[Dict]:
