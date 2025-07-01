@@ -202,7 +202,7 @@ Do NOT add any extra text. Just the raw JSON array.`
             description: task.description,
             estimatedHours: task.estimatedHours || 2,
             assignee: null,
-            priority: task.priority || "Medium",
+            priority: (task.priority || "medium").toLowerCase(),
             status: "todo",
             featureId,
             sprintId
@@ -214,7 +214,7 @@ Do NOT add any extra text. Just the raw JSON array.`
           id: featureId,
           title: featureData.featureTitle,
           description: featureData.featureDescription,
-          priority: featureData.priority || "Medium",
+          priority: (featureData.priority || "medium").toLowerCase(),
           taskIds,
         };
         featureIds.push(featureId);

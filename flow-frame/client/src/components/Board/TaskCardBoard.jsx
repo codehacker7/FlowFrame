@@ -1,6 +1,7 @@
 import React from 'react';
 
 const TaskCardBoard = ({ task, onDragStart, onClick }) => {
+  const assigneeName = task.assignee?.name || task.assignee?.email || task.assignee;
   const getPriorityColor = priority => {
     switch (priority) {
       case 'high':
@@ -25,6 +26,12 @@ const TaskCardBoard = ({ task, onDragStart, onClick }) => {
     onDragStart();
   };
 
+  const getTaskId = () => {
+    const taskId = task.id || task._id;
+    if (!taskId) return 'N/A';
+    return typeof taskId === 'string' ? taskId.slice(0, 8) : taskId.toString().slice(0, 8);
+  };
+
   return (
     <div
       draggable
@@ -32,7 +39,6 @@ const TaskCardBoard = ({ task, onDragStart, onClick }) => {
       onClick={handleClick}
       className="p-4 bg-white rounded-lg border border-gray-200 hover:shadow-md transition-all cursor-pointer group"
     >
-      {/* Priority and Epic */}
       <div className="flex items-center justify-between mb-2">
         <div
           className={`w-2 h-2 rounded-full ${getPriorityColor(task.priority)}`}
@@ -44,25 +50,22 @@ const TaskCardBoard = ({ task, onDragStart, onClick }) => {
         )}
       </div>
 
-      {/* Title */}
       <h4 className="font-medium mb-2 text-gray-900 group-hover:text-blue-600 transition-colors">
         {task.title}
       </h4>
 
-      {/* Description */}
       {task.description && (
         <p className="text-sm mb-3 text-gray-600 line-clamp-2">
           {task.description}
         </p>
       )}
 
-      {/* Footer */}
       <div className="flex items-center justify-between text-xs text-gray-500">
-        <span>#{task.id.slice(0, 8)}</span>
-        {task.assignee && (
+        <span>#{getTaskId()}</span>
+        {assigneeName && (
           <div className="w-6 h-6 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
             <span className="text-white text-xs font-medium">
-              {task.assignee.charAt(0).toUpperCase()}
+              {assigneeName.charAt(0).toUpperCase()}
             </span>
           </div>
         )}

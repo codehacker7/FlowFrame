@@ -21,19 +21,35 @@ export const createProject = createAsyncThunk(
     const allFeatures = data.features || {};
     const allTasks = data.tasks || {};
 
+    const formattedSprints = [...sprints].map(sprintId => {
+      const sprint = allSprints[sprintId];
+      return {
+        title: sprint.title,
+        description: sprint.description,
+        featureIds: sprint.featureIds.filter(featureId => features.has(featureId))
+      };
+    });
+
+    // Format features as object mapping
+    const formattedFeatures = Object.fromEntries(
+      [...features].map((id) => [id, allFeatures[id]])
+    );
+
+    // Format tasks as object mapping
+    const formattedTasks = Object.fromEntries(
+      [...tasks].map((id) => [id, allTasks[id]])
+    );
+
     const payload = {
       name: "proj1",
-      sprints: Object.fromEntries(
-        [...sprints].map((id) => [id, allSprints[id]]),
-      ),
-      features: Object.fromEntries(
-        [...features].map((id) => [id, allFeatures[id]]),
-      ),
-      tasks: Object.fromEntries([...tasks].map((id) => [id, allTasks[id]])),
+      sprints: formattedSprints,
+      features: formattedFeatures,
+      tasks: formattedTasks,
     };
-    console.log(payload);
+    
+    console.log("Sending payload to backend:", payload);
     const res = await axios.post("/api/project", payload);
-    console.log(res.data);
+    console.log("Backend response:", res.data);
     return res.data;
   },
 );
@@ -92,9 +108,15 @@ const projectSlice = createSlice({
         console.log("raw is ", raw);
 
         state.data = {
-          sprints: raw.sprints || {},
-          features: raw.features || {},
-          tasks: raw.tasks || {},
+          _id: raw._id,
+          name: raw.name,
+          sprints: Object.fromEntries(
+            (raw.sprintIds || []).map((s) => [s._id, s]),
+          ),
+          features: Object.fromEntries(
+            (raw.featureIds || []).map((f) => [f._id, f]),
+          ),
+          tasks: Object.fromEntries((raw.taskIds || []).map((t) => [t._id, t])),
         };
       })
       // ----- CREATE PROJECT -----

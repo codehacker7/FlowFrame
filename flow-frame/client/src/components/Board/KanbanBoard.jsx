@@ -6,6 +6,7 @@ import {
   fetchProjectData,
   updateTaskStatus,
 } from "@/redux/slices/projectSlice.js";
+import { fetchUsers } from "@/redux/slices/userSlice.js";
 
 const KanbanBoard = () => {
   const dispatch = useDispatch();
@@ -16,14 +17,13 @@ const KanbanBoard = () => {
   const tasksObj = useSelector((state) => state.project.data.tasks);
   const tasks = Object.values(tasksObj);
 
-  const [selectedSprintId, setSelectedSprintId] = useState(
-    sprintList.length > 0 ? sprintList[0].id : null,
-  );
+  const [selectedSprintId, setSelectedSprintId] = useState("");
   const [draggedTask, setDraggedTask] = useState(null);
   const [isProjectManager, setIsProjectManager] = useState(false);
 
   useEffect(() => {
     dispatch(fetchProjectData());
+    dispatch(fetchUsers());
     
     // Check if user is project manager
     const userData = localStorage.getItem("user");
@@ -35,9 +35,9 @@ const KanbanBoard = () => {
 
   useEffect(() => {
     if (sprintList.length > 0 && !selectedSprintId) {
-      setSelectedSprintId(sprintList[0].id);
+      setSelectedSprintId(sprintList[0]._id);
     }
-  }, [sprintList]);
+  }, [sprintList, selectedSprintId]);
 
   const filteredTasks = tasks.filter(
     (task) => task.sprintId === selectedSprintId,
@@ -96,11 +96,11 @@ const KanbanBoard = () => {
         <div className="self-start">
           <select
             className="border border-gray-300 rounded px-3 py-1 text-sm shadow-sm"
-            value={selectedSprintId}
+            value={selectedSprintId || ""}
             onChange={(e) => setSelectedSprintId(e.target.value)}
           >
             {sprintList.map((sprint) => (
-              <option key={sprint.id} value={sprint.id}>
+              <option key={sprint._id} value={sprint._id}>
                 {sprint.title}
               </option>
             ))}
@@ -129,7 +129,7 @@ const KanbanBoard = () => {
             No Tasks in This Sprint
           </h3>
           <p className="text-gray-600 mb-4 max-w-md">
-            Get started by creating your first task for the "{sprintList.find(s => s.id === selectedSprintId)?.title}" sprint.
+            Get started by creating your first task for the "{sprintList.find(s => s._id === selectedSprintId)?.title}" sprint.
           </p>
           {isProjectManager ? (
             <button 
@@ -181,7 +181,7 @@ const KanbanBoard = () => {
   const handleDrop = (e, status) => {
     e.preventDefault();
     if (draggedTask) {
-      dispatch(updateTaskStatus({ id: draggedTask.id, status }));
+      dispatch(updateTaskStatus({ id: draggedTask._id, status }));
       setDraggedTask(null);
     }
   };
@@ -191,11 +191,11 @@ const KanbanBoard = () => {
       <div className="self-start">
         <select
           className="border border-gray-300 rounded px-3 py-1 text-sm shadow-sm"
-          value={selectedSprintId}
+          value={selectedSprintId || ""}
           onChange={(e) => setSelectedSprintId(e.target.value)}
         >
           {sprintList.map((sprint) => (
-            <option key={sprint.id} value={sprint.id}>
+            <option key={sprint._id} value={sprint._id}>
               {sprint.title}
             </option>
           ))}
@@ -225,7 +225,7 @@ const KanbanBoard = () => {
             <div className="p-4 space-y-3 min-h-[500px]">
               {getTasksByStatus(column.id).map((task) => (
                 <TaskCardBoard
-                  key={task.id}
+                  key={task._id}
                   task={task}
                   onDragStart={() => handleDragStart(task)}
                   onClick={() => {}}

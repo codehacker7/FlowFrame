@@ -29,6 +29,7 @@ app.get('/api/hello', (req, res) => {
 });
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/invites', require('./routes/invites'));
+app.use('/api/users', require('./routes/users'));
 app.use('/api/tasks', require('./routes/tasks'));
 app.use('/api/features', require('./routes/features'));
 app.use('/api/epics', require('./routes/epics'));
