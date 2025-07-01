@@ -1,44 +1,55 @@
-import React from 'react';
+import React from "react";
+import { UserPlus } from "lucide-react";
 
-const TaskCardBoard = ({ task, features = [], onDragStart, onClick, isUpdating = false }) => {
-  const assigneeName = task.assignee?.name || task.assignee?.email || task.assignee;
+const TaskCardBoard = ({
+  task,
+  features = [],
+  onDragStart,
+  onClick,
+  onAutoAssign,
+  isUpdating = false,
+}) => {
+  const assigneeName =
+    task.assignee?.name || task.assignee?.email || task.assignee;
   
   const getFeatureName = () => {
     if (!task.featureId) return null;
-    const feature = features.find(f => f._id === task.featureId);
-    return feature?.title || 'Unknown Feature';
+    const feature = features.find((f) => f._id === task.featureId);
+    return feature?.title || "Unknown Feature";
   };
 
   const featureName = getFeatureName();
 
-  const getPriorityColor = priority => {
+  const getPriorityColor = (priority) => {
     switch (priority) {
-      case 'high':
-        return 'bg-red-500';
-      case 'medium':
-        return 'bg-yellow-500';
-      case 'low':
-        return 'bg-green-500';
+      case "high":
+        return "bg-red-500";
+      case "medium":
+        return "bg-yellow-500";
+      case "low":
+        return "bg-green-500";
       default:
-        return 'bg-gray-500';
+        return "bg-gray-500";
     }
   };
 
-  const handleClick = e => {
+  const handleClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
     onClick(task);
   };
 
-  const handleDragStart = e => {
+  const handleDragStart = (e) => {
     e.stopPropagation();
     onDragStart();
   };
 
   const getTaskId = () => {
     const taskId = task.id || task._id;
-    if (!taskId) return 'N/A';
-    return typeof taskId === 'string' ? taskId.slice(0, 8) : taskId.toString().slice(0, 8);
+    if (!taskId) return "N/A";
+    return typeof taskId === "string"
+      ? taskId.slice(0, 8)
+      : taskId.toString().slice(0, 8);
   };
 
   return (
@@ -47,7 +58,7 @@ const TaskCardBoard = ({ task, features = [], onDragStart, onClick, isUpdating =
       onDragStart={handleDragStart}
       onClick={handleClick}
       className={`p-4 bg-white rounded-lg border border-gray-200 hover:shadow-md transition-all cursor-pointer group ${
-        isUpdating ? 'opacity-60 cursor-not-allowed' : ''
+        isUpdating ? "opacity-60 cursor-not-allowed" : ""
       }`}
     >
       {isUpdating && (
@@ -79,13 +90,28 @@ const TaskCardBoard = ({ task, features = [], onDragStart, onClick, isUpdating =
 
       <div className="flex items-center justify-between text-xs text-gray-500">
         <span>#{getTaskId()}</span>
-        {assigneeName && (
+        <div className="flex items-center gap-2">
+          {assigneeName ? (
           <div className="w-6 h-6 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
             <span className="text-white text-xs font-medium">
               {assigneeName.charAt(0).toUpperCase()}
             </span>
           </div>
+          ) : (
+            onAutoAssign && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAutoAssign(task);
+                }}
+                className="w-6 h-6 bg-blue-100 hover:bg-blue-200 rounded-full flex items-center justify-center transition-colors"
+                title="Auto assign task"
+              >
+                <UserPlus size={12} className="text-blue-600" />
+              </button>
+            )
         )}
+        </div>
       </div>
     </div>
   );

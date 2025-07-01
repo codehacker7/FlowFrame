@@ -5,8 +5,12 @@ import { useNavigate } from "react-router-dom";
 import {
   fetchProjectData,
   updateTaskStatus,
+  updateTask,
 } from "@/redux/slices/projectSlice.js";
 import { fetchUsers } from "@/redux/slices/userSlice.js";
+import { useToast } from "@/hooks/use-toast";
+import { UserPlus } from "lucide-react";
+import axios from "@/api/axios.js";
 
 const KanbanBoard = () => {
   const dispatch = useDispatch();
@@ -26,10 +30,12 @@ const KanbanBoard = () => {
   const [isProjectManager, setIsProjectManager] = useState(false);
   const [updatingTaskId, setUpdatingTaskId] = useState(null);
 
+  const { toast } = useToast();
+
   useEffect(() => {
     dispatch(fetchProjectData());
     dispatch(fetchUsers());
-    
+
     // Check if user is project manager
     const userData = localStorage.getItem("user");
     if (userData) {
@@ -45,7 +51,7 @@ const KanbanBoard = () => {
   }, [sprintList, selectedSprintId]);
 
   const filteredTasks = tasks.filter(
-    (task) => task.sprintId === selectedSprintId,
+    (task) => task.sprintId === selectedSprintId
   );
 
   const handleCreateSprint = () => {
@@ -57,11 +63,13 @@ const KanbanBoard = () => {
     if (draggedTask) {
       setUpdatingTaskId(draggedTask._id);
       try {
-        await dispatch(updateTaskStatus({ id: draggedTask._id, status })).unwrap();
+        await dispatch(
+          updateTaskStatus({ id: draggedTask._id, status })
+        ).unwrap();
         // Show success feedback
         console.log(`Task "${draggedTask.title}" moved to ${status}`);
       } catch (error) {
-        console.error('Failed to update task status:', error);
+        console.error("Failed to update task status:", error);
         // You could add a toast notification here
       } finally {
         setUpdatingTaskId(null);
@@ -94,10 +102,11 @@ const KanbanBoard = () => {
           No Sprints Available
         </h3>
         <p className="text-gray-600 mb-4 max-w-md">
-          Create your first sprint to start organizing tasks on the Kanban board.
+          Create your first sprint to start organizing tasks on the Kanban
+          board.
         </p>
         {isProjectManager ? (
-          <button 
+          <button
             onClick={handleCreateSprint}
             className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
           >
@@ -116,7 +125,7 @@ const KanbanBoard = () => {
     return (
       <div className="flex flex-col gap-4 h-full">
         {/* Sprint Selector */}
-        <div className="self-start">
+        <div className="flex items-center justify-between">
           <select
             className="border border-gray-300 rounded px-3 py-1 text-sm shadow-sm"
             value={selectedSprintId || ""}
@@ -128,8 +137,16 @@ const KanbanBoard = () => {
               </option>
             ))}
           </select>
+
+          <button
+            onClick={handleAutoAssignAllUnassigned}
+            className="flex items-center gap-2 px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+          >
+            <UserPlus size={14} />
+            Auto Assign All
+          </button>
         </div>
-        
+
         {/* Empty State */}
         <div className="flex flex-col items-center justify-center min-h-[400px] text-center bg-white rounded-lg shadow-sm border border-gray-200">
           <div className="bg-gray-100 rounded-full p-6 mb-4">
@@ -152,10 +169,11 @@ const KanbanBoard = () => {
             No Tasks in This Sprint
           </h3>
           <p className="text-gray-600 mb-4 max-w-md">
-            Get started by creating your first task for the "{sprintList.find(s => s._id === selectedSprintId)?.title}" sprint.
+            Get started by creating your first task for the "
+            {sprintList.find((s) => s._id === selectedSprintId)?.title}" sprint.
           </p>
           {isProjectManager ? (
-            <button 
+            <button
               onClick={handleCreateSprint}
               className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
             >
@@ -201,18 +219,140 @@ const KanbanBoard = () => {
     e.preventDefault();
   };
 
+  const handleAutoAssignTask = async (task) => {
+    try {
+      if (task.assignee) {
+        toast({
+          title: "Task already assigned",
+          description: `"${task.title}" is already assigned to ${task.assignee}`,
+        });
+        return;
+      }
+
+      setUpdatingTaskId(task._id);
+
+      toast({
+        title: "Assigning task...",
+        description: `Finding the best developer for "${task.title}"`,
+      });
+
+      // Call the ML assignment API
+      const response = await axios.post(`/api/tasks/${task._id}/assign`, {
+        auto: true,
+      });
+
+      if (response.data.success) {
+        const { assignment, task: updatedTask } = response.data;
+
+        // Update the task in project state
+        await dispatch(updateTask(updatedTask)).unwrap();
+
+        toast({
+          title: "Task auto-assigned successfully! 🎯",
+          description: `"${task.title}" assigned to ${assignment.userName} (confidence: ${Math.round(assignment.confidence * 100)}%)`,
+        });
+      } else {
+        toast({
+          title: "Assignment failed",
+          description:
+            response.data.message || "Unable to assign task automatically",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Auto-assignment error:", error);
+      toast({
+        title: "Assignment error",
+        description:
+          error.response?.data?.message ||
+          "Failed to assign task. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUpdatingTaskId(null);
+    }
+  };
+
+  const handleAutoAssignAllUnassigned = async () => {
+    try {
+      // Find all unassigned tasks in the current sprint
+      const unassignedTasks = filteredTasks.filter((task) => !task.assignee);
+
+      if (unassignedTasks.length === 0) {
+        toast({
+          title: "No unassigned tasks",
+          description: "All tasks in this sprint are already assigned.",
+        });
+        return;
+      }
+
+      toast({
+        title: "Auto-assigning all tasks...",
+        description: `Processing ${unassignedTasks.length} unassigned tasks`,
+      });
+
+      let successCount = 0;
+      let errorCount = 0;
+
+      // Process tasks sequentially
+      for (const task of unassignedTasks) {
+        try {
+          setUpdatingTaskId(task._id);
+
+          const response = await axios.post(`/api/tasks/${task._id}/assign`, {
+            auto: true,
+          });
+
+          if (response.data.success) {
+            const { assignment, task: updatedTask } = response.data;
+            await dispatch(updateTask(updatedTask)).unwrap();
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        } catch (error) {
+          console.error(`Failed to assign task ${task._id}:`, error);
+          errorCount++;
+        }
+
+        setUpdatingTaskId(null);
+        // Small delay to prevent server overload
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+
+      // Show final result
+      if (successCount > 0) {
+        toast({
+          title: `Auto-assignment complete! 🎯`,
+          description: `Successfully assigned ${successCount} task${successCount !== 1 ? "s" : ""}${errorCount > 0 ? `, ${errorCount} failed` : ""}`,
+        });
+      } else {
+        toast({
+          title: "Assignment failed",
+          description: "Unable to assign any tasks automatically",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Batch assignment error:", error);
+      toast({
+        title: "Batch assignment error",
+        description: "Failed to process batch assignment. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4 h-full">
       {/* Error Display */}
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-          <p className="text-red-800 text-sm">
-            Error: {error}
-          </p>
+          <p className="text-red-800 text-sm">Error: {error}</p>
         </div>
       )}
 
-      <div className="self-start">
+      <div className="flex items-center justify-between">
         <select
           className="border border-gray-300 rounded px-3 py-1 text-sm shadow-sm"
           value={selectedSprintId || ""}
@@ -224,6 +364,14 @@ const KanbanBoard = () => {
             </option>
           ))}
         </select>
+
+        <button
+          onClick={handleAutoAssignAllUnassigned}
+          className="flex items-center gap-2 px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+        >
+          <UserPlus size={14} />
+          Auto Assign All
+        </button>
       </div>
       <div className="flex gap-6 h-full">
         {columns.map((column) => (
@@ -254,6 +402,7 @@ const KanbanBoard = () => {
                   features={features}
                   onDragStart={() => handleDragStart(task)}
                   onClick={() => {}}
+                  onAutoAssign={handleAutoAssignTask}
                   isUpdating={updatingTaskId === task._id}
                 />
               ))}
