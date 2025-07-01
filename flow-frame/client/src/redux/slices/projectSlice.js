@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "@/api/axios.js";
 
-// =================== THUNKS ===================
+
 
 export const fetchProjectData = createAsyncThunk(
   "project/fetchData",
@@ -30,12 +30,10 @@ export const createProject = createAsyncThunk(
       };
     });
 
-    // Format features as object mapping
     const formattedFeatures = Object.fromEntries(
       [...features].map((id) => [id, allFeatures[id]])
     );
 
-    // Format tasks as object mapping
     const formattedTasks = Object.fromEntries(
       [...tasks].map((id) => [id, allTasks[id]])
     );
@@ -69,7 +67,7 @@ export const createTask = createAsyncThunk("tasks/create", async (taskData) => {
 
 export const updateTask = createAsyncThunk("tasks/update", async (task) => {
   const res = await axios.put(`/api/tasks/${task._id}`, task);
-  return res.data; // return the updated task from backend
+  return res.data;
 });
 
 export const updateTaskStatus = createAsyncThunk(
@@ -82,7 +80,6 @@ export const updateTaskStatus = createAsyncThunk(
       throw new Error(`Task with id ${id} not found`);
     }
 
-    // Send only the status update to the backend using PATCH
     const res = await axios.patch(`/api/tasks/${id}/status`, {
       status
     });
@@ -96,7 +93,40 @@ export const deleteTask = createAsyncThunk("tasks/delete", async (taskId) => {
   return taskId;
 });
 
-// =================== SLICE ===================
+export const uploadAttachments = createAsyncThunk(
+  "tasks/uploadAttachments",
+  async ({ taskId, files }) => {
+    const formData = new FormData();
+    files.forEach(file => {
+      formData.append('files', file);
+    });
+    
+    const res = await axios.post(`/api/tasks/${taskId}/attachments`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return { taskId, attachments: res.data };
+  }
+);
+
+export const fetchAttachments = createAsyncThunk(
+  "tasks/fetchAttachments",
+  async (taskId) => {
+    const res = await axios.get(`/api/tasks/${taskId}/attachments`);
+    return { taskId, attachments: res.data };
+  }
+);
+
+export const deleteAttachment = createAsyncThunk(
+  "tasks/deleteAttachment",
+  async ({ taskId, attachmentId }) => {
+    await axios.delete(`/api/tasks/${taskId}/attachments/${attachmentId}`);
+    return { taskId, attachmentId };
+  }
+);
+
+
 
 const projectSlice = createSlice({
   name: "project",
@@ -113,7 +143,6 @@ const projectSlice = createSlice({
   extraReducers: (builder) => {
     builder
 
-      //----- FETCH PROJECT -----
       .addCase(fetchProjectData.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -139,7 +168,6 @@ const projectSlice = createSlice({
         state.loading = false;
         state.error = action.error.message;
       })
-      // ----- CREATE PROJECT -----
       .addCase(createProject.fulfilled, (state, action) => {
         const raw = action.payload;
         console.log("raw is, ", raw);
@@ -157,7 +185,6 @@ const projectSlice = createSlice({
         };
       })
 
-      // ----- CREATE FEATURE -----
       .addCase(createFeature.fulfilled, (state, action) => {
         const feature = action.payload;
         if (!state.data.features) {
@@ -166,12 +193,10 @@ const projectSlice = createSlice({
         state.data.features[feature._id] = feature;
       })
 
-      // ----- CREATE TASK -----
       .addCase(createTask.fulfilled, (state, action) => {
         const task = action.payload;
         const { _id, featureId } = task;
         console.log("id is ", _id);
-        // state.project.tasks[_id] = task;
         state.data.tasks[_id] = { _id, ...task };
 
         if (state.data.features[featureId]) {
@@ -181,7 +206,6 @@ const projectSlice = createSlice({
         }
       })
 
-      // ----- UPDATE TASK -----
       .addCase(updateTask.fulfilled, (state, action) => {
         const updatedTask = action.payload;
         const { _id, featureId } = updatedTask;
@@ -189,31 +213,25 @@ const projectSlice = createSlice({
         const oldTask = state.data.tasks[_id];
         const oldFeatureId = oldTask?.featureId;
 
-        // 1. Update the task itself
         state.data.tasks[_id] = updatedTask;
 
-        // 2. If the featureId has changed, update feature taskIds arrays
         if (featureId !== oldFeatureId) {
-          // Remove from old feature
           if (oldFeatureId && state.data.features[oldFeatureId]) {
             state.data.features[oldFeatureId].taskIds = state.data.features[
               oldFeatureId
             ].taskIds.filter((tid) => tid !== _id);
           }
 
-          // Add to new feature
           if (state.data.features[featureId]) {
             state.data.features[featureId].taskIds.push(_id);
           } else {
             console.warn(
               `Feature with id ${featureId} not found in Redux store (may be fresh or unfetched)`,
             );
-            // Do NOT throw — may crash app
           }
         }
       })
 
-      // ----- UPDATE TASK STATUS -----
       .addCase(updateTaskStatus.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -223,7 +241,6 @@ const projectSlice = createSlice({
         const updatedTask = action.payload;
         const { _id } = updatedTask;
         
-        // Update the task with the response from backend
         if (state.data.tasks[_id]) {
           state.data.tasks[_id] = updatedTask;
         }
@@ -234,22 +251,44 @@ const projectSlice = createSlice({
         console.error('Failed to update task status:', action.error.message);
       })
 
-      // ----- DELETE TASK -----
       .addCase(deleteTask.fulfilled, (state, action) => {
         const taskId = action.payload;
 
-        // 1. Get the task before deleting (to access featureId)
         const taskToDelete = state.data.tasks[taskId];
         const featureId = taskToDelete?.featureId;
 
-        // 2. Remove task from tasks map
         delete state.data.tasks[taskId];
 
-        // 3. Remove task ID from the parent feature
         if (featureId && state.data.features[featureId]) {
           state.data.features[featureId].taskIds = state.data.features[
             featureId
           ].taskIds.filter((tid) => tid !== taskId);
+        }
+      })
+
+      .addCase(uploadAttachments.fulfilled, (state, action) => {
+        const { taskId, attachments } = action.payload;
+        if (state.data.tasks[taskId]) {
+          if (!state.data.tasks[taskId].attachments) {
+            state.data.tasks[taskId].attachments = [];
+          }
+          state.data.tasks[taskId].attachments.push(...attachments);
+        }
+      })
+
+      .addCase(fetchAttachments.fulfilled, (state, action) => {
+        const { taskId, attachments } = action.payload;
+        if (state.data.tasks[taskId]) {
+          state.data.tasks[taskId].attachments = attachments;
+        }
+      })
+
+      .addCase(deleteAttachment.fulfilled, (state, action) => {
+        const { taskId, attachmentId } = action.payload;
+        if (state.data.tasks[taskId] && state.data.tasks[taskId].attachments) {
+          state.data.tasks[taskId].attachments = state.data.tasks[taskId].attachments.filter(
+            att => att._id !== attachmentId
+          );
         }
       });
   },
