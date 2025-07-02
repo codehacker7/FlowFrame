@@ -101,16 +101,37 @@ const Tasks = () => {
         return;
       }
 
+      console.log("🎯 Frontend: Starting assignment for task:", taskId);
+      console.log("🎯 Frontend: Task data:", task);
+
       // Show loading toast
       const loadingToast = toast({
         title: "Assigning task...",
         description: `Finding the best developer for "${task.title}"`,
       });
 
-      // Call the ML assignment API
-      const response = await axios.post(`/api/tasks/${taskId}/assign`, {
+      const requestData = {
         auto: true,
-      });
+        taskData: {
+          title: task.title,
+          description: task.description,
+          priority: task.priority,
+          estimatedHours: task.estimatedHours,
+          assignee: task.assignee,
+          status: task.status,
+          featureId: task.featureId,
+          sprintId: task.sprintId,
+        },
+      };
+
+      console.log("🎯 Frontend: Request URL:", `/api/tasks/${taskId}/assign`);
+      console.log("🎯 Frontend: Request data:", requestData);
+
+      // Call the ML assignment API with task data for AI-generated tasks
+      const response = await axios.post(
+        `/api/tasks/${taskId}/assign`,
+        requestData
+      );
 
       if (response.data.success) {
         const { assignment, task: updatedTask } = response.data;
@@ -148,12 +169,17 @@ const Tasks = () => {
         });
       }
     } catch (error) {
-      console.error("Auto-assignment error:", error);
+      console.error("🎯 Frontend: Auto-assignment error:", error);
+      console.error("🎯 Frontend: Error response:", error.response);
+      console.error("🎯 Frontend: Error status:", error.response?.status);
+      console.error("🎯 Frontend: Error data:", error.response?.data);
+      console.error("🎯 Frontend: Error message:", error.message);
+
       toast({
         title: "Assignment error",
         description:
           error.response?.data?.message ||
-          "Failed to assign task. Please try again.",
+          `Failed to assign task. Status: ${error.response?.status || "unknown"}`,
         variant: "destructive",
       });
     }
@@ -188,6 +214,16 @@ const Tasks = () => {
         try {
           const response = await axios.post(`/api/tasks/${task.id}/assign`, {
             auto: true,
+            taskData: {
+              title: task.title,
+              description: task.description,
+              priority: task.priority,
+              estimatedHours: task.estimatedHours,
+              assignee: task.assignee,
+              status: task.status,
+              featureId: task.featureId,
+              sprintId: task.sprintId,
+            },
           });
 
           if (response.data.success) {
