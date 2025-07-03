@@ -123,22 +123,22 @@ class TaskAssignmentModel:
                     'member_id': best_candidate['id'],
                     'name': best_candidate['name'],
                     'email': best_candidate['email'],
-                    'confidence_score': round(best_candidate['total_score'], 3)
+                    'confidence_score': float(round(best_candidate['total_score'], 3))
                 },
                 'assignment_reasoning': {
-                    'skill_match': round(best_candidate['skill_score'], 3),
-                    'workload_availability': round(best_candidate['workload_score'], 3),
-                    'experience_fit': round(best_candidate['experience_score'], 3),
-                    'priority_alignment': round(best_candidate['priority_score'], 3)
+                    'skill_match': float(round(best_candidate['skill_score'], 3)),
+                    'workload_availability': float(round(best_candidate['workload_score'], 3)),
+                    'experience_fit': float(round(best_candidate['experience_score'], 3)),
+                    'priority_alignment': float(round(best_candidate['priority_score'], 3))
                 },
                 'top_candidates': [
                     {
                         'member_id': candidate['id'],
                         'name': candidate['name'],
-                        'confidence_score': round(candidate['total_score'], 3),
-                        'reasoning': f"Skills: {round(candidate['skill_score'], 2)}, "
-                                   f"Workload: {round(candidate['workload_score'], 2)}, "
-                                   f"Experience: {round(candidate['experience_score'], 2)}"
+                        'confidence_score': float(round(candidate['total_score'], 3)),
+                        'reasoning': f"Skills: {float(round(candidate['skill_score'], 2))}, "
+                                   f"Workload: {float(round(candidate['workload_score'], 2))}, "
+                                   f"Experience: {float(round(candidate['experience_score'], 2))}"
                     }
                     for candidate in top_candidates
                 ]
@@ -177,7 +177,7 @@ class TaskAssignmentModel:
             priority_score = self._calculate_priority_score(member, task_priority)
             
             # Calculate weighted total score
-            total_score = (
+            total_score = float(
                 skill_score * self.config.SKILL_WEIGHT +
                 workload_score * self.config.WORKLOAD_WEIGHT +
                 experience_score * self.config.EXPERIENCE_WEIGHT +
@@ -186,11 +186,11 @@ class TaskAssignmentModel:
             
             candidates.append({
                 **member,
-                'skill_score': skill_score,
-                'workload_score': workload_score,
-                'experience_score': experience_score,
-                'priority_score': priority_score,
-                'total_score': total_score
+                'skill_score': float(skill_score),
+                'workload_score': float(workload_score),
+                'experience_score': float(experience_score),
+                'priority_score': float(priority_score),
+                'total_score': float(total_score)
             })
         
         return candidates
@@ -226,7 +226,7 @@ class TaskAssignmentModel:
             )[0][0]
             
             # Normalize to 0-1 range (cosine similarity can be -1 to 1)
-            score = max(0.0, (similarity + 1) / 2)
+            score = float(max(0.0, (similarity + 1) / 2))
             
             return score
             
@@ -262,7 +262,7 @@ class TaskAssignmentModel:
             if 0.2 <= utilization <= 0.7:
                 availability_score += 0.1
             
-            return min(1.0, availability_score)
+            return float(min(1.0, availability_score))
             
         except Exception as e:
             logger.error("Error calculating workload score", error=str(e))
@@ -300,7 +300,7 @@ class TaskAssignmentModel:
                 experience_boost = min(0.2, completed_tasks * 0.02)
                 base_score = min(1.0, base_score + experience_boost)
             
-            return base_score
+            return float(base_score)
             
         except Exception as e:
             logger.error("Error calculating experience score", error=str(e))
@@ -339,7 +339,7 @@ class TaskAssignmentModel:
             if task_priority == 'high' and current_workload < (max_capacity * 0.5):
                 base_score = min(1.0, base_score + 0.1)
             
-            return base_score
+            return float(base_score)
             
         except Exception as e:
             logger.error("Error calculating priority score", error=str(e))

@@ -27,6 +27,7 @@
     "node-cache": "^5.1.2",
     "node-fetch": "^3.3.2",
     "nodemailer": "^7.0.3",
+    "together-ai": "^0.16.0",
     "uuid": "^11.1.0"
   }
 }

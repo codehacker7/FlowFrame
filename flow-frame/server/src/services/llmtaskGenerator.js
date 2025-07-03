@@ -1,5 +1,11 @@
 const { v4: uuidv4 } = require("uuid");
+const Together = require("together-ai");
 const fetch = (...args) => import("node-fetch").then(mod => mod.default(...args));
+
+// Initialize Together AI client
+const together = new Together({
+  apiKey: "b1790793d629e6209ee825e097d867b891ece86eb5d9ada3c6ba65352333ebee"
+});
 
 async function getEmbedding(text) {
   const EMBED_SERVER_URL = process.env.EMBED_SERVER_URL || "http://127.0.0.1:5005/embed";
@@ -33,27 +39,16 @@ function preprocessPrompt(prompt) {
 }
 
 async function generateSprintStructure(userPrompt, attachments = []) {
-  if (!process.env.OPENAI_API_KEY) {
-    throw new Error('OPENAI_API_KEY not found. Server error. Please try again later.');
-  }
-  
   const cleanedPrompt = preprocessPrompt(userPrompt);
 
-  const messages = [
-    {
-      role: "user",
-      content: [
-        {
-          type: "text",
-          text: `You're a senior software engineer planning sprint tasks for an epic.
+  // Build the message content
+  let messageContent = `You're a senior software engineer planning sprint tasks for an epic.
 
 Based on the epic: "${cleanedPrompt}"
 
 Generate 2-4 sprints. For each sprint, generate 2-4 features. Each feature can span multiple sprints if it's too large.
 
 For features that span multiple sprints, break them down into smaller, sprint-specific tasks.
-
-A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 
 A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 
@@ -68,12 +63,10 @@ Return JSON in this format:
         "featureTitle": "string",
         "featureDescription": "string",
         "priority": "low" | "medium" | "high",
-        "priority": "low" | "medium" | "high",
         "sprintSpecificTasks": [
           {
             "title": "string",
             "description": "string",
-            "priority": "low" | "medium" | "high",
             "priority": "low" | "medium" | "high",
             "estimatedHours": number
           }
@@ -85,12 +78,10 @@ Return JSON in this format:
 
 Guidelines:
 - If a feature is too large for one sprint, include that feature in multiple sprints and create sprint-specific tasks
-- If a feature is too large for one sprint, include that feature in multiple sprints and create sprint-specific tasks
 - Each sprint should have 2-4 features
 - Each feature should have 2-4 tasks for that specific sprint
 - Tasks should be concrete and actionable
 - Estimated hours should be realistic (1-8 hours per task)
-- A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 - A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
 
 Task Guidelines:
@@ -106,61 +97,42 @@ Task Guidelines:
 - Avoid using URLs in task titles - mention library names without URLs (e.g., "Use Faker.js for mock data" instead of "https://faker.js/ generated mock data")
 - Use lowercase priority values: "low", "medium", "high" (not "Low", "Medium", "High")
 - Consider the context from attached documents when generating tasks and features
-- Use lowercase priority values: "low", "medium", "high" (not "Low", "Medium", "High")
-- Consider the context from attached documents when generating tasks and features
 
-Do NOT add any extra text. Just the raw JSON array.`
-        }
-      ]
-    }
-  ];
+Do NOT add any extra text. Just the raw JSON array.`;
 
-  // Add attachments to the message
+  // Add attachments context to the message
   if (attachments && attachments.length > 0) {
     attachments.forEach((attachment, index) => {
-      if (attachment.type && attachment.type.startsWith('image/')) {
-        messages[0].content.push({
-          type: "image_url",
-          image_url: {
-            url: attachment.thumbnail
-          }
-        });
-      } else if (attachment.content) {
-        messages[0].content[0].text += `\n\nDocument ${index + 1}: ${attachment.name}\nContent: ${attachment.content}`;
+      if (attachment.content) {
+        messageContent += `\n\nDocument ${index + 1}: ${attachment.name}\nContent: ${attachment.content}`;
       }
     });
   }
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model: "gpt-4o",
+  const messages = [
+    {
+      role: "user",
+      content: messageContent
+    }
+  ];
+
+  try {
+    const response = await together.chat.completions.create({
       messages: messages,
+      model: "meta-llama/Llama-3.3-70B-Instruct-Turbo-Free",
       max_tokens: 4000,
-      temperature: 0.7
-    })
-  });
+      temperature: 0.7,
+      stream: false
+    });
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    console.error('OpenAI API Error:', errorData);
-    throw new Error(`OpenAI API error: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
-  }
-
-  const data = await response.json();
-  const rawReply = data.choices?.[0]?.message?.content;
+    const rawReply = response.choices?.[0]?.message?.content;
 
   if (!rawReply) {
-    throw new Error('No response content from OpenAI API');
+      throw new Error('No response content from Together AI API');
   }
 
   try {
     let cleanedReply = rawReply.replace(/```json/g, "").replace(/```/g, "").trim();
-    // cleanedReply = cleanedReply.replace(/\/\/[^\n\r]*/g, "");
     let sprintsFromLLM = JSON.parse(cleanedReply);
 
     const sprints = {};
@@ -184,6 +156,7 @@ Do NOT add any extra text. Just the raw JSON array.`
         const taskIds = [];
 
         for (const task of featureData.sprintSpecificTasks) {
+            try {
           const taskEmbedding = await getEmbedding(task.title);
           const isSimilar = seenEmbeddings.some(existing =>
             cosineSimilarity(taskEmbedding, existing.embedding) > 0.9
@@ -194,6 +167,9 @@ Do NOT add any extra text. Just the raw JSON array.`
           }
 
           seenEmbeddings.push({ title: task.title, embedding: taskEmbedding });
+            } catch (embedError) {
+              console.warn(`Failed to get embedding for task: "${task.title}", continuing without similarity check`);
+            }
 
           const taskId = uuidv4();
           tasks[taskId] = {
@@ -235,6 +211,10 @@ Do NOT add any extra text. Just the raw JSON array.`
     console.error("JSON parse failed:\n", err);
     console.log("Raw reply:\n", rawReply);
     throw new Error('Failed to parse LLM response. Server error. Please try again later.');
+    }
+  } catch (error) {
+    console.error('Together AI API Error:', error);
+    throw new Error(`Together AI API error: ${error.message}`);
   }
 }
 

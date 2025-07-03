@@ -230,8 +230,7 @@ router.patch(
       return res.status(400).json({ message: "Status is required" });
     }
 
-    const validStatuses = ["todo", "in-progress", "done"];
-    if (!validStatuses.includes(status)) {
+    if (!["todo", "in-progress", "done"].includes(status)) {
       return res.status(400).json({
         message: "Status must be one of: todo, in-progress, done",
       });
@@ -262,18 +261,64 @@ router.patch(
  * {
  *   auto: true,           // Use ML assignment
  *   userId?: string       // Optional manual override
+ *   taskData?: object     // For AI-generated tasks not yet in DB
  * }
  */
 router.post(
   '/:taskId/assign',
   asyncHandler(async (req, res) => {
     const { taskId } = req.params;
-    const { auto = true, userId = null } = req.body;
+    const { auto = true, userId = null, taskData = null } = req.body;
 
     console.log(`🎯 Assignment request for task ${taskId}, auto: ${auto}, userId: ${userId}`);
 
-    // Find the task directly from Task model
-    const task = await Task.findById(taskId);
+    // Find the task - handle both database tasks (ObjectId) and AI-generated tasks (UUID)
+    let task = null;
+    let isAITask = false;
+    
+    // First try to find in database
+    try {
+      if (taskId.match(/^[0-9a-fA-F]{24}$/)) {
+        // Valid ObjectId format - try database lookup
+        task = await Task.findById(taskId);
+      }
+    } catch (error) {
+      console.log(`Failed to find task ${taskId} in database:`, error.message);
+    }
+    
+    // If not found in database, this might be an AI-generated task
+    if (!task) {
+      if (taskData) {
+        // Use the task data provided by frontend for AI-generated tasks
+        isAITask = true;
+        task = {
+          _id: taskId,
+          id: taskId,
+          title: taskData.title,
+          description: taskData.description,
+          priority: taskData.priority || 'medium',
+          estimatedHours: taskData.estimatedHours || 0,
+          assignee: taskData.assignee || null,
+          status: taskData.status || 'todo',
+          featureId: taskData.featureId,
+          sprintId: taskData.sprintId,
+          save: async function() {
+            // Mock save function for AI tasks - they don't get saved to DB yet
+            console.log(`AI task ${this.title} assigned to ${this.assignee} (not saved to DB)`);
+            return this;
+          }
+        };
+        console.log(`📋 Using AI-generated task: "${task.title}"`);
+      } else {
+        return res.status(404).json({ 
+          success: false,
+          message: 'Task not found. For AI-generated tasks, please provide taskData in request body.' 
+        });
+      }
+    } else {
+      console.log(`📋 Found database task: "${task.title}"`);
+    }
+    
     if (!task) {
       return res.status(404).json({ message: 'Task not found' });
     }
@@ -373,7 +418,7 @@ router.post(
           assignment: mlResult.assignment,
           alternatives: mlResult.alternatives,
           task: {
-            id: task._id.toString(),
+            id: task._id?.toString() || task.id,
             title: task.title,
             description: task.description,
             assignee: task.assignee,
@@ -382,6 +427,7 @@ router.post(
             status: task.status,
           },
           previousAssignee: previousAssignee,
+          isAITask: isAITask,
         });
       }
 
@@ -393,17 +439,22 @@ router.post(
       task.assignee = assigneeName;
       await task.save();
 
-      // Update user workload in both systems
+      // Update user workload - but only for database tasks, not AI tasks
       const workloadIncrease = task.estimatedHours || 0;
-      assignedUser.current_workload = (assignedUser.current_workload || 0) + workloadIncrease;
+      const savePromises = [];
+      
+      if (!isAITask && workloadIncrease > 0) {
+        // Only update workload for database tasks
+        assignedUser.current_workload = (assignedUser.current_workload || 0) + workloadIncrease;
+        savePromises.push(assignedUser.save());
+        savePromises.push(mlService.updateUserWorkload(mlResult.assignment.userId, workloadIncrease));
+      }
 
-      // Save changes and update ML service workload
-      await Promise.all([
-        assignedUser.save(),
-        mlService.updateUserWorkload(mlResult.assignment.userId, workloadIncrease),
-      ]);
+      // Save changes
+      await Promise.all(savePromises);
 
-      console.log(`✅ Task "${task.title}" ML-assigned from "${previousAssignee}" to ${assigneeName} (confidence: ${mlResult.assignment.confidence})`);
+      const taskType = isAITask ? 'AI-generated' : 'database';
+      console.log(`✅ Task "${task.title}" ML-assigned from "${previousAssignee}" to ${assigneeName} (confidence: ${mlResult.assignment.confidence}, type: ${taskType})`);
 
       return res.json({
         success: true,
@@ -411,7 +462,7 @@ router.post(
         assignment: mlResult.assignment,
         alternatives: mlResult.alternatives,
         task: {
-          id: task._id.toString(),
+          id: task._id?.toString() || task.id,
           title: task.title,
           description: task.description,
           assignee: task.assignee,
@@ -420,6 +471,7 @@ router.post(
           status: task.status,
         },
         previousAssignee: previousAssignee,
+        isAITask: isAITask,
       });
 
     } catch (error) {
