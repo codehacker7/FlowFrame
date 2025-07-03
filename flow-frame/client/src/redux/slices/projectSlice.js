@@ -45,9 +45,7 @@ export const createProject = createAsyncThunk(
       tasks: formattedTasks,
     };
     
-    console.log("Sending payload to backend:", payload);
     const res = await axios.post("/api/project", payload);
-    console.log("Backend response:", res.data);
     return res.data;
   },
 );
@@ -126,6 +124,22 @@ export const deleteAttachment = createAsyncThunk(
   }
 );
 
+export const startSprint = createAsyncThunk(
+  "sprints/start",
+  async (sprintId) => {
+    const res = await axios.patch(`/api/project/sprints/${sprintId}/start`);
+    return res.data;
+  }
+);
+
+export const closeSprint = createAsyncThunk(
+  "sprints/close",
+  async (sprintId) => {
+    const res = await axios.patch(`/api/project/sprints/${sprintId}/close`);
+    return res.data;
+  }
+);
+
 
 
 const projectSlice = createSlice({
@@ -150,7 +164,6 @@ const projectSlice = createSlice({
       .addCase(fetchProjectData.fulfilled, (state, action) => {
         state.loading = false;
         const raw = action.payload;
-        console.log("raw is ", raw);
 
         state.data = {
           _id: raw._id,
@@ -170,7 +183,6 @@ const projectSlice = createSlice({
       })
       .addCase(createProject.fulfilled, (state, action) => {
         const raw = action.payload;
-        console.log("raw is, ", raw);
 
         state.data = {
           _id: raw._id,
@@ -196,7 +208,6 @@ const projectSlice = createSlice({
       .addCase(createTask.fulfilled, (state, action) => {
         const task = action.payload;
         const { _id, featureId } = task;
-        console.log("id is ", _id);
         state.data.tasks[_id] = { _id, ...task };
 
         if (state.data.features[featureId]) {
@@ -289,6 +300,25 @@ const projectSlice = createSlice({
           state.data.tasks[taskId].attachments = state.data.tasks[taskId].attachments.filter(
             att => att._id !== attachmentId
           );
+        }
+      })
+      .addCase(startSprint.fulfilled, (state, action) => {
+        const updatedSprint = action.payload;
+        if (state.data.sprints[updatedSprint._id]) {
+          // Close all other sprints
+          Object.values(state.data.sprints).forEach(sprint => {
+            if (sprint._id !== updatedSprint._id) {
+              sprint.state = 'closed';
+            }
+          });
+          // Update the started sprint
+          state.data.sprints[updatedSprint._id] = updatedSprint;
+        }
+      })
+      .addCase(closeSprint.fulfilled, (state, action) => {
+        const updatedSprint = action.payload;
+        if (state.data.sprints[updatedSprint._id]) {
+          state.data.sprints[updatedSprint._id] = updatedSprint;
         }
       });
   },

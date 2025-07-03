@@ -22,7 +22,6 @@ const KanbanBoard = () => {
   const loading = useSelector((state) => state.project.loading);
   const error = useSelector((state) => state.project.error);
 
-  const [selectedSprintId, setSelectedSprintId] = useState("");
   const [draggedTask, setDraggedTask] = useState(null);
   const [isProjectManager, setIsProjectManager] = useState(false);
   const [updatingTaskId, setUpdatingTaskId] = useState(null);
@@ -47,15 +46,11 @@ const KanbanBoard = () => {
     }
   }, [dispatch]);
 
-  useEffect(() => {
-    if (sprintList.length > 0 && !selectedSprintId) {
-      setSelectedSprintId(sprintList[0]._id);
-    }
-  }, [sprintList, selectedSprintId]);
+
 
   // Apply filters to tasks
   const getFilteredTasks = () => {
-    let filtered = tasks.filter((task) => task.sprintId === selectedSprintId);
+    let filtered = tasks; // Show all tasks by default
 
     // Filter by priority
     if (filters.priority !== "all") {
@@ -92,8 +87,8 @@ const KanbanBoard = () => {
 
   const filteredTasks = getFilteredTasks();
   
-  // Get all tasks for the selected sprint (without filters)
-  const allSprintTasks = tasks.filter((task) => task.sprintId === selectedSprintId);
+  // Get all tasks (without filters)
+  const allTasks = tasks;
   
   // Check if there are any filters applied
   const hasActiveFilters = filters.priority !== "all" || filters.assignee !== "all" || filters.feature !== "all" || filters.searchText;
@@ -178,24 +173,11 @@ const KanbanBoard = () => {
     );
   }
 
-  // Only show "no tasks" state if there are no tasks in the sprint AND no filters are applied
-  if (allSprintTasks.length === 0 && !hasActiveFilters) {
+  // Only show "no tasks" state if there are no tasks AND no filters are applied
+  if (allTasks.length === 0 && !hasActiveFilters) {
     return (
       <div className="flex flex-col gap-4 h-full">
-        {/* Sprint Selector */}
-        <div className="self-start">
-          <select
-            className="border border-gray-300 rounded px-3 py-1 text-sm shadow-sm"
-            value={selectedSprintId || ""}
-            onChange={(e) => setSelectedSprintId(e.target.value)}
-          >
-            {sprintList.map((sprint) => (
-              <option key={sprint._id} value={sprint._id}>
-                {sprint.title}
-              </option>
-            ))}
-          </select>
-        </div>
+
         
         {/* Empty State */}
         <div className="flex flex-col items-center justify-center min-h-[400px] text-center bg-white rounded-lg shadow-sm border border-gray-200">
@@ -219,7 +201,7 @@ const KanbanBoard = () => {
             No Tasks in This Sprint
           </h3>
           <p className="text-gray-600 mb-4 max-w-md">
-            Get started by creating your first task for the "{sprintList.find(s => s._id === selectedSprintId)?.title}" sprint.
+            Get started by creating your first task.
           </p>
           {isProjectManager ? (
             <button 
@@ -279,28 +261,8 @@ const KanbanBoard = () => {
         </div>
       )}
 
-      {/* Modern Sprint Selector and Filters */}
+      {/* Modern Filters */}
       <div className="flex flex-col gap-6">
-        {/* Sprint Selector */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span className="text-sm font-medium text-gray-700">Sprint</span>
-          </div>
-          <select
-            className="bg-white border-0 rounded-xl px-4 py-2.5 text-sm font-medium text-gray-900 shadow-sm ring-1 ring-gray-200 hover:ring-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all duration-200 min-w-[200px]"
-            value={selectedSprintId || ""}
-            onChange={(e) => setSelectedSprintId(e.target.value)}
-          >
-            {sprintList.map((sprint) => (
-              <option key={sprint._id} value={sprint._id}>
-                {sprint.title}
-              </option>
-            ))}
-          </select>
-        </div>
 
         {/* Modern Filters */}
         <div className="bg-white/50 backdrop-blur-sm rounded-2xl border border-gray-100 p-6 shadow-sm">

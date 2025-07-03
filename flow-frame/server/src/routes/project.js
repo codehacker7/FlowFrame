@@ -44,6 +44,9 @@ router.post(
         const newSprint = new Sprint({
           title: sprint.title.trim(),
           description: sprint.description || "",
+          startDate: sprint.startDate || new Date(),
+          endDate: sprint.endDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // Default to 2 weeks from now
+          state: sprint.state || 'future',
           featureIds: [], 
         });
 
@@ -204,6 +207,97 @@ router.get(
       return res.status(404).json({ message: "Project not found" });
     }
     res.status(200).json(project);
+  })
+);
+
+router.patch(
+  "/sprints/:sprintId/start",
+  asyncHandler(async (req, res) => {
+    const { sprintId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(sprintId)) {
+      return res.status(400).json({ message: "Invalid sprint ID" });
+    }
+
+    try {
+      // Close any currently active sprint
+      await Sprint.updateMany(
+        { state: 'active' },
+        { state: 'closed' }
+      );
+
+      // Start the selected sprint
+      const sprint = await Sprint.findByIdAndUpdate(
+        sprintId,
+        { 
+          state: 'active',
+          startDate: new Date() // Update start date to now
+        },
+        { new: true }
+      );
+
+      if (!sprint) {
+        return res.status(404).json({ message: "Sprint not found" });
+      }
+
+      res.status(200).json(sprint);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to start sprint" });
+    }
+  })
+);
+
+router.patch(
+  "/sprints/:sprintId/close",
+  asyncHandler(async (req, res) => {
+    const { sprintId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(sprintId)) {
+      return res.status(400).json({ message: "Invalid sprint ID" });
+    }
+
+    try {
+      const sprint = await Sprint.findByIdAndUpdate(
+        sprintId,
+        { 
+          state: 'closed',
+          endDate: new Date() // Update end date to now
+        },
+        { new: true }
+      );
+
+      if (!sprint) {
+        return res.status(404).json({ message: "Sprint not found" });
+      }
+
+      res.status(200).json(sprint);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to close sprint" });
+    }
+  })
+);
+
+// Migration route to fix existing sprints without state
+router.patch(
+  "/migrate-sprints",
+  asyncHandler(async (req, res) => {
+    try {
+      // Update all sprints that don't have a state to 'future'
+      const result = await Sprint.updateMany(
+        { state: { $exists: false } },
+        { state: 'future' }
+      );
+
+      res.status(200).json({ 
+        message: `Updated ${result.modifiedCount} sprints to 'future' state`,
+        modifiedCount: result.modifiedCount 
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to migrate sprints" });
+    }
   })
 );
 
