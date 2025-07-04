@@ -1,8 +1,9 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Navbar from "./components/Layout/Navbar.jsx";
-import Home from "./pages/Home.jsx";
+import AnalyticsDashboard from "./pages/AnalyticsDashboard.jsx";
 import Boards from "./pages/Boards.jsx";
+import SprintBoard from "./pages/SprintBoard.jsx";
 import Epic from "@/pages/Epic.jsx";
 import Backlog from "./pages/Backlog.jsx";
 import TaskDetail from "./pages/TaskDetail.jsx";
@@ -60,8 +61,9 @@ function AppContent() {
           <Route path="/login" element={<AuthRoute><Login /></AuthRoute>} />
           <Route path="/signup" element={<AuthRoute><Signup /></AuthRoute>} />
           <Route path="/verify-email" element={<EmailVerification />} />
-          <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+          <Route path="/home" element={<ProtectedRoute><AnalyticsDashboard /></ProtectedRoute>} />
           <Route path="/boards" element={<ProtectedRoute><Boards /></ProtectedRoute>} />
+          <Route path="/sprints" element={<ProtectedRoute><SprintBoard /></ProtectedRoute>} />
           <Route path="/backlog" element={<ProtectedRoute><Backlog /></ProtectedRoute>} />
           <Route path="/task/:taskId" element={<ProtectedRoute><TaskDetail /></ProtectedRoute>} />
           <Route path={"/epic-generator"} element={<ProtectedRoute><ProjectManagerRoute><Epic /></ProjectManagerRoute></ProtectedRoute>} />

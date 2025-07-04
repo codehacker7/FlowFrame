@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { User, Home, Kanban, Zap, List } from "lucide-react";
+import { User, BarChart3, Kanban, Zap, List, Calendar } from "lucide-react";
 import { CheckSquare } from "lucide-react";
 
 export default function Navbar() {
@@ -18,9 +18,10 @@ export default function Navbar() {
   const isProjectManager = user && user.roles && user.roles.includes("project_manager");
 
   const navigationItems = [
-    { name: "Home", path: "/home", icon: Home },
+    { name: "Dashboard", path: "/home", icon: BarChart3 },
     ...(isProjectManager ? [{ name: "Epic", path: "/epic-generator", icon: CheckSquare }] : []),
     { name: "Boards", path: "/boards", icon: Kanban },
+    { name: "Sprints", path: "/sprints", icon: Calendar },
     { name: "Backlog", path: "/backlog", icon: List },
   ];
 

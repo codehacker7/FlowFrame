@@ -201,8 +201,9 @@ Do NOT add any extra text. Just the raw JSON array.`;
         title: sprintData.sprintTitle || `Sprint ${sprintIndex + 1}`,
         description: sprintData.sprintDescription || `Generated from: "${userPrompt}"`,
         featureIds,
-        startDate: sprintStartDate.toISOString().split('T')[0],
-        endDate: sprintEndDate.toISOString().split('T')[0]
+        startDate: sprintStartDate,
+        endDate: sprintEndDate,
+        state: 'future'
       };
     }
 
