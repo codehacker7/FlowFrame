@@ -356,7 +356,7 @@ const createDummyTeamMembers = async () => {
     // QA Engineers (5)
     {
       email: 'diazpaul@yahoo.com',
-      password: 'QA123',
+      password: 'QA1234',
       name: 'Sonya Fitzpatrick',
       roles: ['tester'],
       skills: ['Testing', 'Selenium', 'JUnit', 'Automation', 'Quality Assurance'],
@@ -371,7 +371,7 @@ const createDummyTeamMembers = async () => {
     },
     {
       email: 'uwilson@gmail.com',
-      password: 'QA123',
+      password: 'QA1234',
       name: 'Scott Peterson',
       roles: ['tester'],
       skills: ['Testing', 'Selenium', 'JUnit', 'TestNG', 'Cypress'],
@@ -384,7 +384,7 @@ const createDummyTeamMembers = async () => {
     },
     {
       email: 'usmith@gmail.com',
-      password: 'QA123',
+      password: 'QA1234',
       name: 'Ann Stein',
       roles: ['tester'],
       skills: ['Testing', 'Selenium', 'JUnit', 'Payment Testing', 'Quality Assurance'],
@@ -399,7 +399,7 @@ const createDummyTeamMembers = async () => {
     },
     {
       email: 'ycantrell@hotmail.com',
-      password: 'QA123',
+      password: 'QA1234',
       name: 'Danielle Hunter',
       roles: ['tester'],
       skills: ['Testing', 'Selenium', 'JUnit', 'E-commerce Testing', 'Automation'],
@@ -414,7 +414,7 @@ const createDummyTeamMembers = async () => {
     },
     {
       email: 'irussell@ibarra.com',
-      password: 'QA123',
+      password: 'QA1234',
       name: 'Jennifer Wolf',
       roles: ['tester'],
       skills: ['Testing', 'Selenium', 'JUnit', 'Automation', 'Manual Testing'],
@@ -429,7 +429,7 @@ const createDummyTeamMembers = async () => {
     // Project Managers (8)
     {
       email: 'xruiz@hotmail.com',
-      password: 'PM123',
+      password: 'PM1234',
       name: 'Zachary Green',
       roles: ['project_manager'],
       skills: ['Project Management', 'Agile', 'Scrum', 'Jira', 'Confluence'],
@@ -444,7 +444,7 @@ const createDummyTeamMembers = async () => {
     },
     {
       email: 'owashington@moon.com',
-      password: 'PM123',
+      password: 'PM1234',
       name: 'Kelly Robinson',
       roles: ['project_manager'],
       skills: ['Project Management', 'Agile', 'Scrum', 'Leadership', 'Strategy'],
@@ -459,7 +459,7 @@ const createDummyTeamMembers = async () => {
     },
     {
       email: 'brianna34@smith.net',
-      password: 'PM123',
+      password: 'PM1234',
       name: 'Shane Silva',
       roles: ['project_manager'],
       skills: ['Project Management', 'Agile', 'DevOps', 'CI/CD', 'Leadership'],
@@ -475,7 +475,7 @@ const createDummyTeamMembers = async () => {
     },
     {
       email: 'nortoncharles@taylor.com',
-      password: 'PM123',
+      password: 'PM1234',
       name: 'Tammy Olsen',
       roles: ['project_manager'],
       skills: ['Project Management', 'Design Systems', 'User Research', 'Accessibility', 'Leadership'],
@@ -493,7 +493,7 @@ const createDummyTeamMembers = async () => {
     },
     {
       email: 'wrightmeghan@anderson.com',
-      password: 'PM123',
+      password: 'PM1234',
       name: 'Amy Strickland',
       roles: ['project_manager'],
       skills: ['Project Management', 'Agile', 'Scrum', 'Risk Management', 'Banking Systems'],
@@ -510,7 +510,7 @@ const createDummyTeamMembers = async () => {
     },
     {
       email: 'ewaters@sloan.com',
-      password: 'PM123',
+      password: 'PM1234',
       name: 'Kristin Kelly',
       roles: ['project_manager'],
       skills: ['Project Management', 'Healthcare Systems', 'API Integration', 'Leadership'],
@@ -538,10 +538,8 @@ const createDummyTeamMembers = async () => {
         const newUser = new User(member);
         await newUser.save();
         createdCount++;
-        console.log(`✅ Created team member: ${member.name} (${member.roles[0]})`);
       } else {
         existingCount++;
-        console.log(`ℹ️  Team member already exists: ${member.name}`);
       }
     }
 
@@ -572,9 +570,7 @@ module.exports = async function connectDB() {
     console.log('MongoDB connected');
     
     await createDummyProjectManager();
-    console.log('🔄 About to call createDummyTeamMembers...');
     await createDummyTeamMembers();
-    console.log('🔄 Finished createDummyTeamMembers');
     
   } catch (err) {
     console.error('MongoDB connection error:', err.message);

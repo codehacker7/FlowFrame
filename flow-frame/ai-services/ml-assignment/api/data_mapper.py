@@ -34,7 +34,7 @@ class ProjectDataMapper:
                 if data.get('success') and data.get('users'):
                     users = data['users']
                     logger.info(f"Successfully fetched {len(users)} users from Node.js backend")
-                    
+                                
                     # Transform users to ML format (they're already in the right format from Node.js)
                     return users
                 else:
