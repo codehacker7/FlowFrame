@@ -26,6 +26,8 @@ export const createProject = createAsyncThunk(
       return {
         title: sprint.title,
         description: sprint.description,
+        startDate: sprint.startDate,
+        endDate: sprint.endDate,
         featureIds: sprint.featureIds.filter(featureId => features.has(featureId))
       };
     });
@@ -132,10 +134,10 @@ export const startSprint = createAsyncThunk(
   }
 );
 
-export const closeSprint = createAsyncThunk(
-  "sprints/close",
+export const completeSprint = createAsyncThunk(
+  "sprints/complete",
   async (sprintId) => {
-    const res = await axios.patch(`/api/project/sprints/${sprintId}/close`);
+    const res = await axios.patch(`/api/project/sprints/${sprintId}/complete`);
     return res.data;
   }
 );
@@ -305,17 +307,17 @@ const projectSlice = createSlice({
       .addCase(startSprint.fulfilled, (state, action) => {
         const updatedSprint = action.payload;
         if (state.data.sprints[updatedSprint._id]) {
-          // Close all other sprints
+          // Complete all other sprints
           Object.values(state.data.sprints).forEach(sprint => {
             if (sprint._id !== updatedSprint._id) {
-              sprint.state = 'closed';
+              sprint.state = 'completed';
             }
           });
           // Update the started sprint
           state.data.sprints[updatedSprint._id] = updatedSprint;
         }
       })
-      .addCase(closeSprint.fulfilled, (state, action) => {
+      .addCase(completeSprint.fulfilled, (state, action) => {
         const updatedSprint = action.payload;
         if (state.data.sprints[updatedSprint._id]) {
           state.data.sprints[updatedSprint._id] = updatedSprint;

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchProjectData, startSprint, closeSprint } from '../redux/slices/projectSlice';
+import { fetchProjectData, startSprint, completeSprint } from '../redux/slices/projectSlice';
 import { Calendar, Play, Square, Clock, Users, CheckCircle, AlertCircle } from 'lucide-react';
 
 const SprintBoard = () => {
@@ -21,12 +21,12 @@ const SprintBoard = () => {
     }
   };
 
-  const handleCloseSprint = async (sprintId) => {
+  const handleCompleteSprint = async (sprintId) => {
     try {
-      await dispatch(closeSprint(sprintId)).unwrap();
+      await dispatch(completeSprint(sprintId)).unwrap();
       dispatch(fetchProjectData());
     } catch (error) {
-      console.error('Failed to close sprint:', error);
+      console.error('Failed to complete sprint:', error);
     }
   };
 
@@ -97,11 +97,14 @@ const SprintBoard = () => {
     if (!projectData?.sprints) return { active: [], future: [], completed: [] };
     
     const sprints = Object.values(projectData.sprints);
-    return {
+    
+    const grouped = {
       active: sprints.filter(sprint => getSprintStatus(sprint) === 'active'),
       future: sprints.filter(sprint => getSprintStatus(sprint) === 'future'),
       completed: sprints.filter(sprint => getSprintStatus(sprint) === 'completed')
     };
+    
+    return grouped;
   };
 
   const { active, future, completed } = groupSprintsByStatus();
@@ -112,7 +115,7 @@ const SprintBoard = () => {
         <div className="max-w-7xl mx-auto">
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/4 mb-8"></div>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[1, 2, 3].map(i => (
                 <div key={i} className="bg-white rounded-lg p-6 shadow-sm">
                   <div className="h-6 bg-gray-200 rounded w-1/2 mb-4"></div>
@@ -191,10 +194,10 @@ const SprintBoard = () => {
           
           {status === 'active' && (
             <button
-              onClick={() => handleCloseSprint(sprint._id)}
-              className="w-full bg-green-600 text-white text-sm py-2 px-3 rounded-md hover:bg-green-700 transition-colors flex items-center justify-center"
+              onClick={() => handleCompleteSprint(sprint._id)}
+              className="w-full bg-gray-600 text-white text-sm py-2 px-3 rounded-md hover:bg-gray-700 transition-colors flex items-center justify-center"
             >
-              <CheckCircle className="w-4 h-4 mr-1" />
+              <Square className="w-4 h-4 mr-1" />
               Complete Sprint
             </button>
           )}

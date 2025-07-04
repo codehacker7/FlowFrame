@@ -7,7 +7,7 @@ const sprintSchema = new Schema(
     description: { type: String, default: '' },
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
-    state: { type: String, enum: ['future', 'active', 'closed'], default: 'future' },
+    state: { type: String, enum: ['future', 'active', 'completed'], default: 'future' },
     featureIds: [{ type: Types.ObjectId, ref: 'Feature' }],
   },
   { timestamps: true }

@@ -220,10 +220,10 @@ router.patch(
     }
 
     try {
-      // Close any currently active sprint
+      // Complete any currently active sprint
       await Sprint.updateMany(
         { state: 'active' },
-        { state: 'closed' }
+        { state: 'completed' }
       );
 
       // Start the selected sprint
@@ -249,7 +249,7 @@ router.patch(
 );
 
 router.patch(
-  "/sprints/:sprintId/close",
+  "/sprints/:sprintId/complete",
   asyncHandler(async (req, res) => {
     const { sprintId } = req.params;
 
@@ -261,7 +261,7 @@ router.patch(
       const sprint = await Sprint.findByIdAndUpdate(
         sprintId,
         { 
-          state: 'closed',
+          state: 'completed',
           endDate: new Date() // Update end date to now
         },
         { new: true }
@@ -274,7 +274,7 @@ router.patch(
       res.status(200).json(sprint);
     } catch (err) {
       console.error(err);
-      res.status(500).json({ message: "Failed to close sprint" });
+      res.status(500).json({ message: "Failed to complete sprint" });
     }
   })
 );
