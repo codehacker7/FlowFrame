@@ -26,6 +26,8 @@ export const createProject = createAsyncThunk(
       return {
         title: sprint.title,
         description: sprint.description,
+        startDate: sprint.startDate,
+        endDate: sprint.endDate,
         featureIds: sprint.featureIds.filter(featureId => features.has(featureId))
       };
     });
