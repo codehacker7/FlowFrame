@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useParams, useNavigate } from 'react-router-dom';
-import { fetchProjectData, updateTask, uploadAttachments, fetchAttachments, deleteAttachment } from '../redux/slices/projectSlice';
+import { fetchProjectData, updateTask, uploadAttachments, fetchAttachments, deleteAttachment, addComment, fetchComments, deleteComment } from '../redux/slices/projectSlice';
 import { fetchUsers } from '../redux/slices/userSlice';
 import { ArrowLeft, Calendar, User, Tag, Clock, MessageSquare, Paperclip, Edit3, Save, X, Upload, File, Image, FileText } from 'lucide-react';
 
@@ -14,14 +14,13 @@ const TaskDetail = () => {
   const { data, loading, error } = projectState;
   const { tasks, features, sprints } = data || {};
   
-  const userState = useSelector((state) => state.user) || {};
+  const userState = useSelector((state) => state.users) || {};
   const { data: users } = userState;
   const { user } = userState;
   
   const [isEditing, setIsEditing] = useState(false);
   const [editedTask, setEditedTask] = useState(null);
   const [comment, setComment] = useState('');
-  const [comments, setComments] = useState([]);
   const [showAttachmentUpload, setShowAttachmentUpload] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
@@ -35,7 +34,22 @@ const TaskDetail = () => {
   const task = tasksArray.find(t => t._id === taskId);
   const feature = task ? featuresArray.find(f => f._id === task.featureId) : null;
   const sprint = task ? sprintsArray.find(s => s._id === task.sprintId) : null;
-  const assignee = task ? usersArray.find(u => u._id === task.assignee) : null;
+  // Handle assignee - could be a populated object or a string ID
+  const assignee = task ? (() => {
+    if (!task.assignee) return null;
+    
+    // If assignee is a populated object with _id, find the user by that _id
+    if (typeof task.assignee === 'object' && task.assignee._id) {
+      return usersArray.find(u => u._id === task.assignee._id);
+    }
+    
+    // If assignee is a string ID, find the user by that ID
+    if (typeof task.assignee === 'string') {
+      return usersArray.find(u => u._id === task.assignee);
+    }
+    
+    return null;
+  })() : null;
   const attachments = task?.attachments || [];
 
   useEffect(() => {
@@ -46,12 +60,21 @@ const TaskDetail = () => {
   useEffect(() => {
     if (task && task._id) {
       dispatch(fetchAttachments(task._id));
+      dispatch(fetchComments(task._id));
     }
   }, [dispatch, task?._id]);
 
   useEffect(() => {
     if (task) {
-      setEditedTask({ ...task });
+      // Extract assignee ID from populated object or use as-is if it's already a string
+      const assigneeId = task.assignee ? 
+        (typeof task.assignee === 'object' && task.assignee._id ? task.assignee._id : task.assignee) : 
+        '';
+      
+      setEditedTask({ 
+        ...task, 
+        assignee: assigneeId 
+      });
     }
   }, [task]);
 
@@ -71,16 +94,15 @@ const TaskDetail = () => {
     setIsEditing(false);
   };
 
-  const handleAddComment = () => {
-    if (comment.trim()) {
-      const newComment = {
-        id: Date.now(),
-        text: comment,
-        author: user?.name || 'Unknown',
-        timestamp: new Date().toISOString(),
-      };
-      setComments([newComment, ...comments]);
-      setComment('');
+  const handleAddComment = async () => {
+    if (comment.trim() && task?._id) {
+      try {
+        await dispatch(addComment({ taskId: task._id, text: comment })).unwrap();
+        setComment('');
+      } catch (error) {
+        console.error('Failed to add comment:', error);
+        alert('Failed to add comment. Please try again.');
+      }
     }
   };
 
@@ -439,25 +461,25 @@ const TaskDetail = () => {
 
               {/* Comments List */}
               <div className="space-y-6">
-                {comments.map((comment) => (
-                  <div key={comment.id} className="bg-white/50 backdrop-blur-sm rounded-xl p-6 border-l-4 border-green-500">
+                {task?.comments?.map((comment) => (
+                  <div key={comment._id} className="bg-white/50 backdrop-blur-sm rounded-xl p-6 border-l-4 border-green-500">
                     <div className="flex items-center gap-3 mb-3">
                       <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
                         <span className="text-sm font-medium text-green-600">
-                          {comment.author.charAt(0).toUpperCase()}
+                          {comment.author?.name?.charAt(0).toUpperCase() || 'U'}
                         </span>
                       </div>
                       <div>
-                        <span className="font-medium text-gray-900">{comment.author}</span>
+                        <span className="font-medium text-gray-900">{comment.author?.name || 'Unknown'}</span>
                         <div className="text-sm text-gray-500">
-                          {new Date(comment.timestamp).toLocaleString()}
+                          {new Date(comment.createdAt).toLocaleString()}
                         </div>
                       </div>
                     </div>
                     <div className="text-gray-700">{comment.text}</div>
                   </div>
                 ))}
-                {comments.length === 0 && (
+                {(!task?.comments || task.comments.length === 0) && (
                   <div className="text-center py-12 text-gray-500">
                     <MessageSquare size={48} className="mx-auto mb-4 text-gray-300" />
                     <p className="text-lg">No comments yet</p>

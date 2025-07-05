@@ -14,6 +14,15 @@ const attachmentSchema = new Schema({
   },
 }, { timestamps: true });
 
+const commentSchema = new Schema({
+  text: { type: String, required: true },
+  author: {
+    type: Types.ObjectId,
+    ref: "User",
+    required: true,
+  },
+}, { timestamps: true });
+
 const taskSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -47,6 +56,7 @@ const taskSchema = new Schema(
       required: true,
     },
     attachments: [attachmentSchema],
+    comments: [commentSchema],
   },
   { timestamps: true }
 );

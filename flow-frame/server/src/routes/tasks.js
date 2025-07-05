@@ -133,9 +133,6 @@ router.put(
       }
     }
 
-    const session = await mongoose.startSession();
-    session.startTransaction();
-
     try {
       const updatedTask = await Task.findByIdAndUpdate(
         taskId,
@@ -149,29 +146,22 @@ router.put(
           featureId,
           sprintId,
         },
-        { new: true, session }
+        { new: true }
       );
 
       if (featureId !== task.featureId.toString()) {
         await Feature.findByIdAndUpdate(
           task.featureId,
-          { $pull: { taskIds: task._id } },
-          { session }
+          { $pull: { taskIds: task._id } }
         );
         await Feature.findByIdAndUpdate(
           featureId,
-          { $addToSet: { taskIds: task._id } },
-          { session }
+          { $addToSet: { taskIds: task._id } }
         );
       }
 
-      await session.commitTransaction();
-      session.endSession();
-
       res.json(updatedTask);
     } catch (err) {
-      await session.abortTransaction();
-      session.endSession();
       res.status(500).json({ message: err.message });
     }
   })
@@ -185,32 +175,22 @@ router.delete(
     const task = await Task.findById(taskId);
     if (!task) return res.status(404).json({ message: "Task not found" });
 
-    const session = await mongoose.startSession();
-    session.startTransaction();
-
     try {
       await Feature.findByIdAndUpdate(
         task.featureId,
-        { $pull: { taskIds: task._id } },
-        { session }
+        { $pull: { taskIds: task._id } }
       );
 
       const { Project } = require("../models/Project");
       await Project.findOneAndUpdate(
         {},
-        { $pull: { taskIds: task._id } },
-        { session }
+        { $pull: { taskIds: task._id } }
       );
 
-      await Task.deleteOne({ _id: task._id }, { session });
-
-      await session.commitTransaction();
-      session.endSession();
+      await Task.deleteOne({ _id: task._id });
 
       res.json({ message: "Task deleted" });
     } catch (err) {
-      await session.abortTransaction();
-      session.endSession();
       res.status(500).json({ message: err.message });
     }
   })
@@ -626,6 +606,87 @@ router.delete(
     await task.save();
 
     res.json({ message: "Attachment deleted" });
+  })
+);
+
+// Comments routes
+router.post(
+  "/:taskId/comments",
+  asyncHandler(async (req, res) => {
+    const { taskId } = req.params;
+    const { text } = req.body;
+
+    if (!text || !text.trim()) {
+      return res.status(400).json({ message: "Comment text is required" });
+    }
+
+    const task = await Task.findById(taskId);
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    const newComment = {
+      text: text.trim(),
+      author: req.user?._id || null,
+    };
+
+    task.comments.push(newComment);
+    await task.save();
+
+    // Populate the author information for the new comment
+    const populatedTask = await Task.findById(taskId).populate({
+      path: "comments.author",
+      select: "name email"
+    });
+
+    const addedComment = populatedTask.comments[populatedTask.comments.length - 1];
+
+    res.status(201).json(addedComment);
+  })
+);
+
+router.get(
+  "/:taskId/comments",
+  asyncHandler(async (req, res) => {
+    const { taskId } = req.params;
+
+    const task = await Task.findById(taskId).populate({
+      path: "comments.author",
+      select: "name email"
+    });
+
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    res.json(task.comments);
+  })
+);
+
+router.delete(
+  "/:taskId/comments/:commentId",
+  asyncHandler(async (req, res) => {
+    const { taskId, commentId } = req.params;
+
+    const task = await Task.findById(taskId);
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    const comment = task.comments.id(commentId);
+    if (!comment) {
+      return res.status(404).json({ message: "Comment not found" });
+    }
+
+    // Optional: Check if user is authorized to delete this comment
+    // if (comment.author.toString() !== req.user?._id?.toString()) {
+    //   return res.status(403).json({ message: "Not authorized to delete this comment" });
+    // }
+
+    task.comments.pull(commentId);
+    await task.save();
+
+    res.json({ message: "Comment deleted" });
   })
 );
 

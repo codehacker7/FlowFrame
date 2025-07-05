@@ -172,10 +172,16 @@ router.post(
         .populate("featureIds")
         .populate({
           path: "taskIds",
-          populate: {
-            path: "assignee",
-            select: "name email roles"
-          }
+          populate: [
+            {
+              path: "assignee",
+              select: "name email roles"
+            },
+            {
+              path: "comments.author",
+              select: "name email"
+            }
+          ]
         });
 
       res.status(201).json(populatedProject);
@@ -197,10 +203,16 @@ router.get(
       .populate("featureIds")
       .populate({
         path: "taskIds",
-        populate: {
-          path: "assignee",
-          select: "name email roles"
-        }
+        populate: [
+          {
+            path: "assignee",
+            select: "name email roles"
+          },
+          {
+            path: "comments.author",
+            select: "name email"
+          }
+        ]
       });
 
     if (!project) {

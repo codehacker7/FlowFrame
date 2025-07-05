@@ -126,6 +126,30 @@ export const deleteAttachment = createAsyncThunk(
   }
 );
 
+export const addComment = createAsyncThunk(
+  "tasks/addComment",
+  async ({ taskId, text }) => {
+    const res = await axios.post(`/api/tasks/${taskId}/comments`, { text });
+    return { taskId, comment: res.data };
+  }
+);
+
+export const fetchComments = createAsyncThunk(
+  "tasks/fetchComments",
+  async (taskId) => {
+    const res = await axios.get(`/api/tasks/${taskId}/comments`);
+    return { taskId, comments: res.data };
+  }
+);
+
+export const deleteComment = createAsyncThunk(
+  "tasks/deleteComment",
+  async ({ taskId, commentId }) => {
+    await axios.delete(`/api/tasks/${taskId}/comments/${commentId}`);
+    return { taskId, commentId };
+  }
+);
+
 export const startSprint = createAsyncThunk(
   "sprints/start",
   async (sprintId) => {
@@ -301,6 +325,29 @@ const projectSlice = createSlice({
         if (state.data.tasks[taskId] && state.data.tasks[taskId].attachments) {
           state.data.tasks[taskId].attachments = state.data.tasks[taskId].attachments.filter(
             att => att._id !== attachmentId
+          );
+        }
+      })
+      .addCase(addComment.fulfilled, (state, action) => {
+        const { taskId, comment } = action.payload;
+        if (state.data.tasks[taskId]) {
+          if (!state.data.tasks[taskId].comments) {
+            state.data.tasks[taskId].comments = [];
+          }
+          state.data.tasks[taskId].comments.push(comment);
+        }
+      })
+      .addCase(fetchComments.fulfilled, (state, action) => {
+        const { taskId, comments } = action.payload;
+        if (state.data.tasks[taskId]) {
+          state.data.tasks[taskId].comments = comments;
+        }
+      })
+      .addCase(deleteComment.fulfilled, (state, action) => {
+        const { taskId, commentId } = action.payload;
+        if (state.data.tasks[taskId] && state.data.tasks[taskId].comments) {
+          state.data.tasks[taskId].comments = state.data.tasks[taskId].comments.filter(
+            comment => comment._id !== commentId
           );
         }
       })

@@ -60,11 +60,19 @@ const KanbanBoard = () => {
     // Filter by assignee
     if (filters.assignee !== "all") {
       if (filters.assignee === "") {
-        // Filter for unassigned tasks (null, undefined, or empty string)
-        filtered = filtered.filter((task) => !task.assignee || task.assignee === "");
+        // Filter for unassigned tasks (null, undefined, empty string, or empty object)
+        filtered = filtered.filter((task) => !task.assignee || task.assignee === "" || (typeof task.assignee === 'object' && !task.assignee._id));
       } else {
-        // Filter for specific assignee
-        filtered = filtered.filter((task) => task.assignee === filters.assignee);
+        // Filter for specific assignee - handle both populated object and string ID
+        filtered = filtered.filter((task) => {
+          if (!task.assignee) return false;
+          // If assignee is a populated object, compare _id
+          if (typeof task.assignee === 'object' && task.assignee._id) {
+            return task.assignee._id === filters.assignee;
+          }
+          // If assignee is a string ID, compare directly
+          return task.assignee === filters.assignee;
+        });
       }
     }
 

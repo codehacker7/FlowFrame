@@ -94,7 +94,7 @@ const createDummyTeamMembers = async () => {
       email: 'hartmanwilliam@bishop.com',
       password: 'Frontend123',
       name: 'Kristen Hernandez',
-      roles: ['frontend'],
+      roles: ['developer'],
       skills: ['React', 'JavaScript', 'TypeScript', 'CSS', 'HTML', 'Redux'],
       past_issues_solved: [
         'Built responsive product catalog with infinite scroll',
@@ -112,7 +112,7 @@ const createDummyTeamMembers = async () => {
       email: 'pjones@henry.com',
       password: 'Frontend123',
       name: 'Julia Sanders',
-      roles: ['frontend'],
+      roles: ['developer'],
       skills: ['React', 'JavaScript', 'Figma', 'CSS', 'HTML'],
       past_issues_solved: [],
       current_workload: 6,
@@ -127,7 +127,7 @@ const createDummyTeamMembers = async () => {
       email: 'davidfischer@finley.net',
       password: 'Backend123',
       name: 'Michael Peters',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Node.js', 'Express', 'MongoDB', 'REST APIs', 'JavaScript'],
       past_issues_solved: [
         'Fixed database connection pooling issues causing timeouts',
@@ -143,7 +143,7 @@ const createDummyTeamMembers = async () => {
       email: 'deanlorraine@yahoo.com',
       password: 'Backend123',
       name: 'Amanda Davis',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Python', 'Django', 'REST APIs', 'PostgreSQL', 'Flask'],
       past_issues_solved: [
         'Developed payment processing integration with Stripe API'
@@ -158,7 +158,7 @@ const createDummyTeamMembers = async () => {
       email: 'daviserik@gmail.com',
       password: 'Backend123',
       name: 'Scott Long',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Node.js', 'Express', 'MongoDB', 'GraphQL', 'Docker'],
       past_issues_solved: [],
       current_workload: 2,
@@ -171,7 +171,7 @@ const createDummyTeamMembers = async () => {
       email: 'zcastaneda@hinton.com',
       password: 'Backend123',
       name: 'Michael Miller',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Node.js', 'Express', 'MongoDB', 'OAuth2', 'Microservices'],
       past_issues_solved: [
         'Implemented OAuth2 authentication flow',
@@ -187,7 +187,7 @@ const createDummyTeamMembers = async () => {
       email: 'eriksuarez@shea.info',
       password: 'Backend123',
       name: 'Michael Scott',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Node.js', 'Express', 'MongoDB', 'Apache Kafka', 'Redis', 'Microservices'],
       past_issues_solved: [
         'Architected scalable notification system handling 1M+ daily messages',
@@ -205,7 +205,7 @@ const createDummyTeamMembers = async () => {
       email: 'angelica94@yahoo.com',
       password: 'Backend123',
       name: 'Kathryn Dyer',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Java', 'Spring Boot', 'MySQL', 'Enterprise Systems', 'Email Services'],
       past_issues_solved: [
         'Built enterprise reporting dashboard with advanced filtering',
@@ -222,7 +222,7 @@ const createDummyTeamMembers = async () => {
       email: 'miguel91@drake-franklin.com',
       password: 'Backend123',
       name: 'Derek Kelly',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Python', 'Django', 'REST APIs', 'Machine Learning', 'Elasticsearch'],
       past_issues_solved: [
         'Developed machine learning model for product recommendations',
@@ -240,7 +240,7 @@ const createDummyTeamMembers = async () => {
       email: 'anthony71@weaver-sandoval.org',
       password: 'Backend123',
       name: 'Robert Wells',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Node.js', 'Express', 'MongoDB', 'Redis', 'WebSockets'],
       past_issues_solved: [
         'Built scalable chat application supporting 10K concurrent users',
@@ -256,7 +256,7 @@ const createDummyTeamMembers = async () => {
       email: 'nicholas46@hotmail.com',
       password: 'Backend123',
       name: 'Jennifer King',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Node.js', 'Express', 'MongoDB', 'Jenkins', 'ELK Stack', 'DevOps'],
       past_issues_solved: [
         'Developed automated deployment pipeline using Jenkins',
@@ -274,7 +274,7 @@ const createDummyTeamMembers = async () => {
       email: 'dennis79@lewis-johnson.com',
       password: 'Backend123',
       name: 'Emily Jennings',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Python', 'Django', 'REST APIs', 'Social Authentication', 'CMS'],
       past_issues_solved: [
         'Built content management system using Django framework',
@@ -291,7 +291,7 @@ const createDummyTeamMembers = async () => {
       email: 'gwells@yahoo.com',
       password: 'Backend123',
       name: 'Lori Thompson',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Java', 'Spring Boot', 'MySQL', 'Inventory Management', 'Analytics'],
       past_issues_solved: [
         'Developed inventory management system for retail chain',
@@ -308,7 +308,7 @@ const createDummyTeamMembers = async () => {
       email: 'schneiderdaniel@gmail.com',
       password: 'Backend123',
       name: 'Linda Ewing',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Java', 'Spring Boot', 'MySQL', 'CRM', 'Email Marketing'],
       past_issues_solved: [
         'Built customer relationship management system',
@@ -325,7 +325,7 @@ const createDummyTeamMembers = async () => {
       email: 'ihenry@gmail.com',
       password: 'Backend123',
       name: 'Joshua George',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Node.js', 'Express', 'MongoDB', 'JavaScript', 'REST APIs'],
       past_issues_solved: [],
       current_workload: 0,
@@ -338,7 +338,7 @@ const createDummyTeamMembers = async () => {
       email: 'aaron83@gmail.com',
       password: 'Backend123',
       name: 'Jason Daniels',
-      roles: ['backend'],
+      roles: ['developer'],
       skills: ['Python', 'Django', 'REST APIs', 'Machine Learning', 'Data Analysis'],
       past_issues_solved: [
         'Built sentiment analysis tool for customer feedback processing',
