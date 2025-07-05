@@ -8,7 +8,7 @@ https://github.students.cs.ubc.ca/CPSC455-2025S/team08/tree/main/flow-frame/serv
 
 ### Run from the CLI
 
-`cd flow-frame/server && npm test`
+`cd flow-frame/server && npm install && npm test`
 
 An interactive HTML report is generated at
 `flow-frame/server/mochawesome-report/mochawesome.html.`
