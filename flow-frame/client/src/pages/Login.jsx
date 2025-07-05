@@ -186,18 +186,7 @@ function Login() {
             </Button>
           </form>
 
-          {/* Sign Up Link */}
-          <div className="mt-6 text-center">
-            <p className="text-gray-600">
-              Don't have an account?{" "}
-              <Link
-                to="/signup"
-                className="text-blue-600 hover:text-blue-700 font-medium transition-colors"
-              >
-                Sign up for free
-              </Link>
-            </p>
-          </div>
+
         </div>
 
         <div className="mt-8 text-center text-sm text-gray-500">
