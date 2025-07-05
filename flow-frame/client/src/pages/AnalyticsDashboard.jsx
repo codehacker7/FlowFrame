@@ -59,26 +59,15 @@ const AnalyticsDashboard = () => {
   const sprints = projectData?.sprints ? Object.values(projectData.sprints) : [];
   const usersArray = users || [];
 
-  const currentSprint = sprints.find(sprint => {
-    const now = new Date();
-    const startDate = new Date(sprint.startDate);
-    const endDate = new Date(sprint.endDate);
-    
-    // Check if dates are valid
-    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-      return false;
-    }
-    
-    // Reset time to start of day for accurate date comparison
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const sprintStart = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const sprintEnd = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-    
-    return sprintStart <= today && sprintEnd >= today;
-  });
+  // Find active sprint using state field
+  const currentSprint = sprints.find(sprint => sprint.state === 'active');
 
-  // Fallback: If no active sprint, use the most recent sprint
-  const fallbackSprint = currentSprint || sprints[sprints.length - 1];
+  // Fallback: If no active sprint, use the most recent future sprint, then most recent sprint
+  const fallbackSprint = currentSprint || 
+    sprints.find(sprint => sprint.state === 'future') || 
+    sprints[sprints.length - 1];
+
+
 
   const getUserTasks = (userId) => {
     return tasks.filter(task => task.assignee === userId);
@@ -152,6 +141,52 @@ const AnalyticsDashboard = () => {
     const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
     
     return { completed, total, percentage };
+  };
+
+  const getTopPerformersThisSprint = () => {
+    if (!fallbackSprint) return [];
+    
+    // Get all tasks for the current sprint
+    const sprintTasks = tasks.filter(task => task.sprintId === fallbackSprint._id);
+    
+    // Calculate completed tasks for each user in this sprint
+    const userPerformance = usersArray.map(user => {
+      // Handle both populated object and string ID for assignee
+      const userSprintTasks = sprintTasks.filter(task => {
+        if (!task.assignee) return false;
+        // If assignee is a populated object, compare _id
+        if (typeof task.assignee === 'object' && task.assignee._id) {
+          return task.assignee._id === user._id;
+        }
+        // If assignee is a string ID, compare directly
+        return task.assignee === user._id;
+      });
+      
+      const userCompletedTasks = getCompletedTasks(userSprintTasks);
+      const userInProgressTasks = getInProgressTasks(userSprintTasks);
+      
+      return {
+        ...user,
+        completedTasks: userCompletedTasks.length,
+        inProgressTasks: userInProgressTasks.length,
+        totalSprintTasks: userSprintTasks.length
+      };
+    });
+    
+    // Sort by completed tasks (descending) and then by in-progress tasks (descending)
+    const topPerformers = userPerformance
+      .filter(user => user.completedTasks > 0) // Only show users who have completed tasks in this sprint
+      .sort((a, b) => {
+        if (b.completedTasks !== a.completedTasks) {
+          return b.completedTasks - a.completedTasks;
+        }
+        return b.inProgressTasks - a.inProgressTasks;
+      })
+      .slice(0, 5); // Get top 5 performers
+    
+
+    
+    return topPerformers;
   };
 
   const getTeamActivity = () => {
@@ -306,12 +341,12 @@ const AnalyticsDashboard = () => {
               <Target className="w-5 h-5" />
               Current Sprint Progress
             </h3>
-            {currentSprint ? (
+            {fallbackSprint ? (
               <div className="space-y-4">
                 <div>
-                  <p className="text-sm font-medium text-gray-600">{currentSprint.title}</p>
+                  <p className="text-sm font-medium text-gray-600">{fallbackSprint.title}</p>
                   <p className="text-xs text-gray-500">
-                    {new Date(currentSprint.startDate).toLocaleDateString()} - {new Date(currentSprint.endDate).toLocaleDateString()}
+                    {fallbackSprint.startDate ? new Date(fallbackSprint.startDate).toLocaleDateString() : 'No start date'} - {fallbackSprint.endDate ? new Date(fallbackSprint.endDate).toLocaleDateString() : 'No end date'}
                   </p>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
@@ -530,34 +565,38 @@ const AnalyticsDashboard = () => {
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
             <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
               <Users className="w-5 h-5" />
-              Team Performance
+              Top Performers
             </h3>
             <div className="space-y-4">
-              {usersArray.slice(0, 5).map((user) => {
-                const userTasks = getUserTasks(user._id);
-                const userCompleted = getCompletedTasks(userTasks).length;
-                const userInProgress = getInProgressTasks(userTasks).length;
-                
-                return (
-                  <div key={user._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                        <span className="text-sm font-medium text-blue-600">
-                          {user.name.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">{user.name}</p>
-                        <p className="text-xs text-gray-500">{userCompleted} completed</p>
-                      </div>
+              {getTopPerformersThisSprint().map((user, index) => (
+                <div key={user._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center relative">
+                      <span className="text-sm font-medium text-blue-600">
+                        {user.name.charAt(0).toUpperCase()}
+                      </span>
+                      {index < 3 && (
+                        <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-400 rounded-full flex items-center justify-center">
+                          <span className="text-xs font-bold text-white">{index + 1}</span>
+                        </div>
+                      )}
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-blue-600">{userInProgress}</p>
-                      <p className="text-xs text-gray-500">in progress</p>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{user.name}</p>
+                      <p className="text-xs text-gray-500">{user.completedTasks} completed this sprint</p>
                     </div>
                   </div>
-                );
-              })}
+                  <div className="text-right">
+                    <p className="text-sm font-medium text-blue-600">{user.inProgressTasks}</p>
+                    <p className="text-xs text-gray-500">in progress</p>
+                  </div>
+                </div>
+              ))}
+              {getTopPerformersThisSprint().length === 0 && (
+                <div className="text-center py-4">
+                  <p className="text-sm text-gray-500">No tasks completed in this sprint yet</p>
+                </div>
+              )}
             </div>
           </div>
         </div>

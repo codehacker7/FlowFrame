@@ -11,9 +11,11 @@ const Backlog = () => {
   const { data, loading, error } = projectState;
   const { tasks, features, sprints } = data || {};
   
-  const userState = useSelector((state) => state.user) || {};
-  const { data: users } = userState;
-  const { user } = userState;
+  const userState = useSelector((state) => state.users) || {};
+  const { data: users, loading: usersLoading, error: usersError } = userState;
+  
+  // Get current user from localStorage
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
 
   // State for filters and search
   const [filters, setFilters] = useState({
@@ -63,9 +65,19 @@ const Backlog = () => {
     // Filter by assignee
     if (filters.assignee !== 'all') {
       if (filters.assignee === '') {
-        filtered = filtered.filter((task) => !task.assignee || task.assignee === '');
+        // Filter for unassigned tasks (null, undefined, empty string, or empty object)
+        filtered = filtered.filter((task) => !task.assignee || task.assignee === "" || (typeof task.assignee === 'object' && !task.assignee._id));
       } else {
-        filtered = filtered.filter((task) => task.assignee === filters.assignee);
+        // Filter for specific assignee - handle both populated object and string ID
+        filtered = filtered.filter((task) => {
+          if (!task.assignee) return false;
+          // If assignee is a populated object, compare _id
+          if (typeof task.assignee === 'object' && task.assignee._id) {
+            return task.assignee._id === filters.assignee;
+          }
+          // If assignee is a string ID, compare directly
+          return task.assignee === filters.assignee;
+        });
       }
     }
 
@@ -111,10 +123,20 @@ const Backlog = () => {
 
       // Handle assignee sorting
       if (sortConfig.key === 'assignee') {
-        const assigneeA = usersArray.find(u => u._id === a.assignee)?.name || 'Unassigned';
-        const assigneeB = usersArray.find(u => u._id === b.assignee)?.name || 'Unassigned';
-        aValue = assigneeA;
-        bValue = assigneeB;
+        const getAssigneeName = (task) => {
+          if (!task.assignee) return 'Unassigned';
+          // If assignee is a populated object, use its name
+          if (typeof task.assignee === 'object' && task.assignee.name) {
+            return task.assignee.name;
+          }
+          // If assignee is a string ID, find the user
+          if (typeof task.assignee === 'string') {
+            return usersArray.find(u => u._id === task.assignee)?.name || 'Unknown User';
+          }
+          return 'Unassigned';
+        };
+        aValue = getAssigneeName(a);
+        bValue = getAssigneeName(b);
       }
 
       // Handle feature sorting
@@ -233,6 +255,7 @@ const Backlog = () => {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Backlog</h1>
           <p className="text-gray-600">Manage and organize all your project tasks</p>
+
         </div>
 
         {/* Filters Section */}
@@ -317,11 +340,11 @@ const Backlog = () => {
                 onChange={(e) => handleFilterChange('assignee', e.target.value)}
                 className="w-full px-4 py-2.5 text-sm bg-white border-0 rounded-xl shadow-sm ring-1 ring-gray-200 hover:ring-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all duration-200 appearance-none cursor-pointer"
               >
-                <option value="all">All Assignees</option>
+                <option value="all">All Assignees ({usersArray.length} users)</option>
                 <option value="">Unassigned</option>
                 {usersArray.map((user) => (
                   <option key={user._id} value={user._id}>
-                    {user.name}
+                    {user.name || 'Unnamed User'}
                   </option>
                 ))}
               </select>
@@ -412,7 +435,7 @@ const Backlog = () => {
                 {filters.assignee !== 'all' && (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-green-50 text-green-700 ring-1 ring-green-200">
                     <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                    Assignee: {filters.assignee === '' ? 'Unassigned' : usersArray.find(u => u._id === filters.assignee)?.name}
+                    Assignee: {filters.assignee === '' ? 'Unassigned' : usersArray.find(u => u._id === filters.assignee)?.name || 'Unknown User'}
                     <button
                       onClick={() => handleFilterChange('assignee', 'all')}
                       className="ml-1 text-green-500 hover:text-green-700 transition-colors duration-200"
@@ -596,7 +619,18 @@ const Backlog = () => {
                       </select>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {task.assignee ? usersArray.find(u => u._id === task.assignee)?.name : 'Unassigned'}
+                      {(() => {
+                        if (!task.assignee) return 'Unassigned';
+                        // If assignee is a populated object, use its name
+                        if (typeof task.assignee === 'object' && task.assignee.name) {
+                          return task.assignee.name;
+                        }
+                        // If assignee is a string ID, find the user
+                        if (typeof task.assignee === 'string') {
+                          return usersArray.find(u => u._id === task.assignee)?.name || 'Unknown User';
+                        }
+                        return 'Unassigned';
+                      })()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {task.featureId ? featuresArray.find(f => f._id === task.featureId)?.title : 'No Feature'}
