@@ -1,3 +1,21 @@
+# FlowFrame Demo Login Credentials
+
+For TA testing, use the following accounts to log in:
+
+**Product Manager Account**
+
+- **Email:** manager@flowframe.com
+- **Password:** Manager123
+
+**Developer Account**
+
+- **Email:** monicacarr@stewart.com
+- **Password:** Designer123
+
+> _Note: These accounts are seeded in the database. If you need more roles or encounter login issues, please check the backend seed script or contact the team._
+
+---
+
 # Milestone 3
 
 ## Test Suite
