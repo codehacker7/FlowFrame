@@ -19,6 +19,8 @@ describe("Tasks API router", function () {
 
     sprint = await Sprint.create({
       title: "Sprint 1",
+      startDate: new Date(),
+      endDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
       description: "seed sprint",
     });
     feature = await Feature.create({

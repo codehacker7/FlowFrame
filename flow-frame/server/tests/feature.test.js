@@ -12,7 +12,12 @@ describe("Features API router", function () {
 
   beforeEach(async () => {
     await mongoose.connection.db.dropDatabase();
-    sprint = await Sprint.create({ title: "Sprint A", description: "" });
+    sprint = await Sprint.create({
+      title: "Sprint A",
+      startDate: new Date(),
+      endDate: new Date(),
+      description: "",
+    });
     project = await Project.create({
       name: "Demo",
       sprintIds: [sprint._id],
