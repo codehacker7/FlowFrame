@@ -1,13 +1,13 @@
-import React from 'react';
-import { ListEnd, ListCollapse, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import React from "react";
+import { ListEnd, ListCollapse, Plus, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import EditTaskModal, {
   ModalMode,
   ModalType,
-} from '@/components/TaskDropdown/EditTaskModal.jsx';
-import { addTask } from '@/redux/slices/aiEpicSlice.js';
-import { toast } from '@/hooks/use-toast.jsx';
-import { useDispatch } from 'react-redux';
+} from "@/components/TaskDropdown/EditTaskModal.jsx";
+import { addTask } from "@/redux/slices/aiEpicSlice.js";
+import { toast } from "@/hooks/use-toast.jsx";
+import { useDispatch } from "react-redux";
 
 const SprintBreakdownHeader = ({
   selectedApprovals,
@@ -15,6 +15,7 @@ const SprintBreakdownHeader = ({
   onCollapseAll,
   onApproveSelected,
   onApproveAll,
+  onAutoAssignAll,
   openModal,
 }) => {
   const dispatch = useDispatch();
@@ -26,14 +27,14 @@ const SprintBreakdownHeader = ({
       onSave: (itemId, task) => {
         dispatch(addTask(task));
         toast({
-          title: 'Feature updated',
+          title: "Feature updated",
           description: `Task has been created successfully.`,
         });
       },
       selectedProject: {
-        id: 'project-1',
-        name: 'Current Project',
-        color: 'bg-blue-500',
+        id: "project-1",
+        name: "Current Project",
+        color: "bg-blue-500",
       },
     });
   };
@@ -43,7 +44,7 @@ const SprintBreakdownHeader = ({
       <div className="flex items-center gap-3">
         <h2
           className="text-xl font-semibold"
-          style={{ color: 'var(--color-text)' }}
+          style={{ color: "var(--color-text)" }}
         >
           Sprint Breakdown
         </h2>
@@ -80,6 +81,14 @@ const SprintBreakdownHeader = ({
         </Button>
         <Button
           variant="outline"
+          onClick={onAutoAssignAll}
+          className="flex items-center gap-2"
+        >
+          <UserPlus size={16} />
+          Auto Assign All
+        </Button>
+        <Button
+          variant="outline"
           onClick={onApproveSelected}
           disabled={selectedApprovals.tasks.size === 0}
         >
@@ -87,7 +96,7 @@ const SprintBreakdownHeader = ({
         </Button>
         <Button
           onClick={onApproveAll}
-          style={{ backgroundColor: 'var(--color-primary)', color: 'white' }}
+          style={{ backgroundColor: "var(--color-primary)", color: "white" }}
         >
           Approve All
         </Button>

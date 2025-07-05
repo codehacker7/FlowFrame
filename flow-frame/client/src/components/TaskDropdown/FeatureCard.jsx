@@ -109,12 +109,6 @@ const FeatureCard = ({
                   >
                     {feature.title}
                   </h4>
-                  <span
-                    className="px-2 py-1 rounded-md text-xs font-mono bg-primary/10"
-                    style={{ color: 'var(--color-primary)' }}
-                  >
-                    {getTicketNumber(feature.id)}
-                  </span>
                   {feature.isApproved && (
                     <span className="px-2 py-1 rounded-md text-xs font-medium bg-green-100 text-green-800">
                       APPROVED

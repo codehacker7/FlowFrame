@@ -8,9 +8,8 @@ const EpicGenerator = () => {
   const [showResults, setShowResults] = useState(false);
   const dispatch = useDispatch();
 
-  const handleTasksGenerated = async () => {
-    setTimeout(() => setShowSuccess(false), 3000);
-    await dispatch(fetchAIEpic()).unwrap();
+  const handleTasksGenerated = async (epicDescription, attachedDocuments) => {
+    await dispatch(fetchAIEpic({ prompt: epicDescription, attachments: attachedDocuments })).unwrap();
     setShowResults(true);
   };
 

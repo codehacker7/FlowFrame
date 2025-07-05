@@ -1,7 +1,7 @@
-import React from 'react';
-import SprintBreakdownHeader from './SprintBreakdownHeader';
-import SprintCard from './SprintCard';
-import { useSelector } from 'react-redux';
+import React from "react";
+import SprintBreakdownHeader from "./SprintBreakdownHeader";
+import SprintCard from "./SprintCard";
+import { useSelector } from "react-redux";
 
 const SprintBreakdown = ({
   expandedSprints,
@@ -11,6 +11,7 @@ const SprintBreakdown = ({
   onToggleFeatureExpansion,
   onApprovalChange,
   onAutoAssignTask,
+  onAutoAssignAll,
   onExpandAll,
   onCollapseAll,
   onApproveSelected,
@@ -19,7 +20,7 @@ const SprintBreakdown = ({
   getPriorityColor,
   openModal,
 }) => {
-  const { sprints } = useSelector(state => state.aiEpic.data);
+  const { sprints } = useSelector((state) => state.aiEpic.data);
 
   return (
     <>
@@ -29,12 +30,13 @@ const SprintBreakdown = ({
         onCollapseAll={onCollapseAll}
         onApproveSelected={onApproveSelected}
         onApproveAll={onApproveAll}
+        onAutoAssignAll={onAutoAssignAll}
         openModal={openModal}
       />
 
       {/* Sprint List */}
       <div className="space-y-6">
-        {Object.values(sprints).map(sprint => {
+        {Object.values(sprints).map((sprint) => {
           return (
             <SprintCard
               key={sprint.id}

@@ -32,7 +32,6 @@ router.post(
     try {
       let project = await Project.findOne({});
 
-      // First, create sprints to get their ObjectIds
       const createdSprints = {};
       for (let i = 0; i < sprints.length; i++) {
         const sprint = sprints[i];
@@ -45,21 +44,22 @@ router.post(
         const newSprint = new Sprint({
           title: sprint.title.trim(),
           description: sprint.description || "",
-          featureIds: [], // Will be populated later
+          startDate: sprint.startDate || new Date(),
+          endDate: sprint.endDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // Default to 2 weeks from now
+          state: sprint.state || 'future',
+          featureIds: [], 
         });
 
         const savedSprint = await newSprint.save();
         createdSprints[sprintId] = savedSprint._id;
       }
 
-      // Create features with sprint references
       const createdFeatures = {};
       for (const [featureId, feature] of Object.entries(features)) {
         if (!feature.title?.trim()) {
           throw new Error(`Feature ${featureId} is missing a title`);
         }
 
-        // Find which sprint this feature belongs to
         let featureSprintId = null;
         for (let i = 0; i < sprints.length; i++) {
           const sprint = sprints[i];
@@ -78,21 +78,19 @@ router.post(
           description: feature.description || "",
           priority: feature.priority || "medium",
           sprintId: featureSprintId,
-          taskIds: [], // Will be populated when tasks are created
+          taskIds: [], 
         });
 
         const savedFeature = await newFeature.save();
         createdFeatures[featureId] = savedFeature._id;
       }
 
-      // Create tasks and update feature references
       const createdTasks = {};
       for (const [taskId, task] of Object.entries(tasks)) {
         if (!task.title?.trim()) {
           throw new Error(`Task ${taskId} is missing a title`);
         }
 
-        // Find the sprint for this task based on its feature
         let taskSprintId = null;
         if (task.featureId && createdFeatures[task.featureId]) {
           for (let i = 0; i < sprints.length; i++) {
@@ -108,11 +106,18 @@ router.post(
           throw new Error(`Task ${taskId} cannot be assigned to a sprint. Make sure its feature is assigned to a sprint.`);
         }
 
+        let assigneeId = null;
+        if (task.assignee && typeof task.assignee === 'string') {
+          if (mongoose.Types.ObjectId.isValid(task.assignee)) {
+            assigneeId = task.assignee;
+          }
+        }
+
         const newTask = new Task({
           title: task.title.trim(),
           description: task.description || "",
           estimatedHours: task.estimatedHours ?? 0,
-          assignee: task.assignee ?? null,
+          assignee: assigneeId,
           priority: task.priority || "medium",
           featureId: createdFeatures[task.featureId],
           sprintId: taskSprintId,
@@ -122,7 +127,6 @@ router.post(
         const savedTask = await newTask.save();
         createdTasks[taskId] = savedTask._id;
 
-        // Update feature's taskIds with actual ObjectId
         if (createdFeatures[task.featureId]) {
           await Feature.findByIdAndUpdate(
             createdFeatures[task.featureId],
@@ -131,24 +135,20 @@ router.post(
         }
       }
 
-      // Update sprints with feature references
       for (let i = 0; i < sprints.length; i++) {
         const sprint = sprints[i];
         const sprintId = `sprint-${i + 1}`;
 
-        // Map feature IDs to actual ObjectIds for this sprint
         const featureObjectIds = (sprint.featureIds || [])
           .map((featureId) => createdFeatures[featureId])
-          .filter((id) => id); // Remove any undefined values
+          .filter((id) => id);
 
-        // Update sprint with feature references
         await Sprint.findByIdAndUpdate(
           createdSprints[sprintId],
           { featureIds: featureObjectIds }
         );
       }
 
-      // Create or update project
       const projectData = {
         name: name.trim(),
         sprintIds: Object.values(createdSprints),
@@ -159,7 +159,6 @@ router.post(
       if (!project) {
         project = new Project(projectData);
       } else {
-        // Update existing project
         project.name = projectData.name;
         project.sprintIds = projectData.sprintIds;
         project.featureIds = projectData.featureIds;
@@ -168,11 +167,22 @@ router.post(
 
       await project.save();
 
-      // Populate and return the full project
       const populatedProject = await Project.findById(project._id)
         .populate("sprintIds")
         .populate("featureIds")
-        .populate("taskIds");
+        .populate({
+          path: "taskIds",
+          populate: [
+            {
+              path: "assignee",
+              select: "name email roles"
+            },
+            {
+              path: "comments.author",
+              select: "name email"
+            }
+          ]
+        });
 
       res.status(201).json(populatedProject);
     } catch (err) {
@@ -191,12 +201,115 @@ router.get(
     const project = await Project.findOne({})
       .populate("sprintIds")
       .populate("featureIds")
-      .populate("taskIds");
+      .populate({
+        path: "taskIds",
+        populate: [
+          {
+            path: "assignee",
+            select: "name email roles"
+          },
+          {
+            path: "comments.author",
+            select: "name email"
+          }
+        ]
+      });
 
     if (!project) {
       return res.status(404).json({ message: "Project not found" });
     }
     res.status(200).json(project);
+  })
+);
+
+router.patch(
+  "/sprints/:sprintId/start",
+  asyncHandler(async (req, res) => {
+    const { sprintId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(sprintId)) {
+      return res.status(400).json({ message: "Invalid sprint ID" });
+    }
+
+    try {
+      // Complete any currently active sprint
+      await Sprint.updateMany(
+        { state: 'active' },
+        { state: 'completed' }
+      );
+
+      // Start the selected sprint
+      const sprint = await Sprint.findByIdAndUpdate(
+        sprintId,
+        { 
+          state: 'active',
+          startDate: new Date() // Update start date to now
+        },
+        { new: true }
+      );
+
+      if (!sprint) {
+        return res.status(404).json({ message: "Sprint not found" });
+      }
+
+      res.status(200).json(sprint);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to start sprint" });
+    }
+  })
+);
+
+router.patch(
+  "/sprints/:sprintId/complete",
+  asyncHandler(async (req, res) => {
+    const { sprintId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(sprintId)) {
+      return res.status(400).json({ message: "Invalid sprint ID" });
+    }
+
+    try {
+      const sprint = await Sprint.findByIdAndUpdate(
+        sprintId,
+        { 
+          state: 'completed',
+          endDate: new Date() // Update end date to now
+        },
+        { new: true }
+      );
+
+      if (!sprint) {
+        return res.status(404).json({ message: "Sprint not found" });
+      }
+
+      res.status(200).json(sprint);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to complete sprint" });
+    }
+  })
+);
+
+// Migration route to fix existing sprints without state
+router.patch(
+  "/migrate-sprints",
+  asyncHandler(async (req, res) => {
+    try {
+      // Update all sprints that don't have a state to 'future'
+      const result = await Sprint.updateMany(
+        { state: { $exists: false } },
+        { state: 'future' }
+      );
+
+      res.status(200).json({ 
+        message: `Updated ${result.modifiedCount} sprints to 'future' state`,
+        modifiedCount: result.modifiedCount 
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to migrate sprints" });
+    }
   })
 );
 

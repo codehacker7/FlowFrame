@@ -2,21 +2,23 @@ import React, { useState, useRef, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import SprintBreakdown from "@/components/TaskDropdown/SprintBreakdown";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  mockDevelopers,
-  getPriorityColor,
-  getTicketNumber,
-} from "../data/staticData";
+import { getPriorityColor, getTicketNumber } from "../data/staticData";
 import { Portal } from "@radix-ui/react-portal";
 import { createProject } from "@/redux/slices/projectSlice.js";
+import { fetchUsers } from "@/redux/slices/userSlice.js";
 import { useNavigate } from "react-router-dom";
+import axios from "@/api/axios.js";
+import { updateTaskById } from "@/redux/slices/aiEpicSlice.js";
+import AssignmentResultModal from "@/components/Assignment/AssignmentResultModal.jsx";
 
 const Tasks = () => {
   const { sprints, features, tasks } = useSelector(
-    (state) => state.aiEpic.data,
+    (state) => state.aiEpic.data
   );
 
   const scrollRef = useRef(null);
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -27,14 +29,15 @@ const Tasks = () => {
     }
   }, []);
 
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
+  useEffect(() => {
+    dispatch(fetchUsers());
+  }, [dispatch]);
 
   const [expandedFeatures, setExpandedFeatures] = useState(
-    new Set(Object.keys(features)),
+    new Set(Object.keys(features))
   );
   const [expandedSprints, setExpandedSprints] = useState(
-    new Set(Object.keys(sprints)),
+    new Set(Object.keys(sprints))
   );
 
   const [ModalComponent, setModalComponent] = useState(null);
@@ -58,6 +61,9 @@ const Tasks = () => {
     features: new Set(),
     tasks: new Set(),
   });
+
+  const [assignmentResult, setAssignmentResult] = useState(null);
+  const [showAssignmentModal, setShowAssignmentModal] = useState(false);
 
   const { toast } = useToast();
 
@@ -83,14 +89,181 @@ const Tasks = () => {
     setExpandedSprints(new Set(Object.keys(sprints)));
   };
 
-  const autoAssignTask = () => {
-    const dev = mockDevelopers.reduce((a, b) =>
-      a.currentWorkload < b.currentWorkload ? a : b,
-    );
-    toast({
-      title: "Task auto-assigned",
-      description: `Task assigned to ${dev.name} based on current workload and skills.`,
-    });
+  const autoAssignTask = async (taskId) => {
+    try {
+      const task = tasks[taskId];
+      if (!task) {
+        toast({
+          title: "Error",
+          description: "Task not found.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      
+
+      // Show loading toast
+      const loadingToast = toast({
+        title: "Assigning task...",
+        description: `Finding the best developer for "${task.title}"`,
+      });
+
+      const requestData = {
+        auto: true,
+        taskData: {
+          title: task.title,
+          description: task.description,
+          priority: task.priority,
+          estimatedHours: task.estimatedHours,
+          assignee: task.assignee,
+          status: task.status,
+          featureId: task.featureId,
+          sprintId: task.sprintId,
+        },
+      };
+
+
+
+      // Call the ML assignment API with task data for AI-generated tasks
+      const response = await axios.post(
+        `/api/tasks/${taskId}/assign`,
+        requestData
+      );
+
+      if (response.data.success) {
+        const { assignment, task: updatedTask } = response.data;
+
+        // Update the task in aiEpic state with the new assignee
+        dispatch(
+          updateTaskById({
+            id: taskId,
+            updates: {
+              assignee: assignment.userId,
+            },
+          })
+        );
+
+        // Show detailed assignment result modal
+        setAssignmentResult({
+          task: task,
+          assignment: assignment,
+          alternatives: response.data.alternatives || [],
+          reasoning: response.data.assignment_reasoning,
+        });
+        setShowAssignmentModal(true);
+
+        // Also show success toast
+        toast({
+          title: "Task auto-assigned successfully! 🎯",
+          description: `"${task.title}" assigned to ${assignment.userName} (confidence: ${Math.round(assignment.confidence * 100)}%)`,
+        });
+      } else {
+        toast({
+          title: "Assignment failed",
+          description:
+            response.data.message || "Unable to assign task automatically",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Auto-assignment error:", error);
+
+      toast({
+        title: "Assignment error",
+        description:
+          error.response?.data?.message ||
+          `Failed to assign task. Status: ${error.response?.status || "unknown"}`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const autoAssignAllUnassigned = async () => {
+    try {
+      // Find all unassigned tasks
+      const unassignedTasks = Object.values(tasks).filter(
+        (task) => !task.assignee
+      );
+
+      if (unassignedTasks.length === 0) {
+        toast({
+          title: "No unassigned tasks",
+          description: "All tasks are already assigned.",
+        });
+        return;
+      }
+
+      // Show progress toast
+      toast({
+        title: "Auto-assigning all tasks...",
+        description: `Processing ${unassignedTasks.length} unassigned tasks`,
+      });
+
+      let successCount = 0;
+      let errorCount = 0;
+
+      // Process tasks sequentially to avoid overwhelming the server
+      for (const task of unassignedTasks) {
+        try {
+          const response = await axios.post(`/api/tasks/${task.id}/assign`, {
+            auto: true,
+            taskData: {
+              title: task.title,
+              description: task.description,
+              priority: task.priority,
+              estimatedHours: task.estimatedHours,
+              assignee: task.assignee,
+              status: task.status,
+              featureId: task.featureId,
+              sprintId: task.sprintId,
+            },
+          });
+
+          if (response.data.success) {
+            const { assignment } = response.data;
+            dispatch(
+              updateTaskById({
+                id: task.id,
+                updates: {
+                  assignee: assignment.userId,
+                },
+              })
+            );
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        } catch (error) {
+          console.error(`Failed to assign task ${task.id}:`, error);
+          errorCount++;
+        }
+
+        // Small delay to prevent server overload
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+
+      // Show final result
+      if (successCount > 0) {
+        toast({
+          title: `Auto-assignment complete! 🎯`,
+          description: `Successfully assigned ${successCount} task${successCount !== 1 ? "s" : ""}${errorCount > 0 ? `, ${errorCount} failed` : ""}`,
+        });
+      } else {
+        toast({
+          title: "Assignment failed",
+          description: "Unable to assign any tasks automatically",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Batch assignment error:", error);
+      toast({
+        title: "Batch assignment error",
+        description: "Failed to process batch assignment. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleApprovalChange = (id, checked, type) => {
@@ -120,7 +293,7 @@ const Tasks = () => {
           const stillHasFeatureInSprint = Object.values(features).some(
             (f) =>
               f.taskIds?.some((tid) => tasks[tid]?.sprintId === sid) &&
-              updated.features.has(f.id),
+              updated.features.has(f.id)
           );
           if (!stillHasFeatureInSprint) updated.sprints.delete(sid);
         });
@@ -138,12 +311,12 @@ const Tasks = () => {
         updated.tasks.delete(id);
 
         const stillHasTaskInFeature = Object.values(tasks).some(
-          (t) => t.featureId === featureId && updated.tasks.has(t.id),
+          (t) => t.featureId === featureId && updated.tasks.has(t.id)
         );
         if (!stillHasTaskInFeature) updated.features.delete(featureId);
 
         const stillHasTaskInSprint = Object.values(tasks).some(
-          (t) => t.sprintId === sprintId && updated.tasks.has(t.id),
+          (t) => t.sprintId === sprintId && updated.tasks.has(t.id)
         );
         if (!stillHasTaskInSprint) updated.sprints.delete(sprintId);
       }
@@ -215,6 +388,7 @@ const Tasks = () => {
               onToggleFeatureExpansion={toggleFeatureExpansion}
               onApprovalChange={handleApprovalChange}
               onAutoAssignTask={autoAssignTask}
+              onAutoAssignAll={autoAssignAllUnassigned}
               onExpandAll={expandAll}
               onCollapseAll={collapseAll}
               onApproveSelected={handleApproveSelected}
@@ -232,6 +406,12 @@ const Tasks = () => {
                 />
               </Portal>
             )}
+
+            <AssignmentResultModal
+              isOpen={showAssignmentModal}
+              onClose={() => setShowAssignmentModal(false)}
+              assignmentResult={assignmentResult}
+            />
           </>
         )}
       </div>
