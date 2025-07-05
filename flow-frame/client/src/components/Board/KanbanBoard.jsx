@@ -22,6 +22,12 @@ const KanbanBoard = () => {
   const loading = useSelector((state) => state.project.loading);
   const error = useSelector((state) => state.project.error);
 
+  // Get active sprint
+  const activeSprint = sprintList.find(sprint => sprint.state === 'active');
+  
+  // Get AI-generated sprints (future sprints)
+  const aiGeneratedSprints = sprintList.filter(sprint => sprint.state === 'future');
+
   const [draggedTask, setDraggedTask] = useState(null);
   const [isProjectManager, setIsProjectManager] = useState(false);
   const [updatingTaskId, setUpdatingTaskId] = useState(null);
@@ -50,7 +56,10 @@ const KanbanBoard = () => {
 
   // Apply filters to tasks
   const getFilteredTasks = () => {
-    let filtered = tasks; // Show all tasks by default
+    // First, filter tasks to only show active sprint tasks
+    let filtered = activeSprint 
+      ? tasks.filter((task) => task.sprintId === activeSprint._id)
+      : [];
 
     // Filter by priority
     if (filters.priority !== "all") {
@@ -105,6 +114,10 @@ const KanbanBoard = () => {
     navigate("/epic-generator");
   };
 
+  const handleGoToSprintManagement = () => {
+    navigate("/sprints");
+  };
+
   const handleDrop = async (e, status) => {
     e.preventDefault();
     if (draggedTask) {
@@ -112,10 +125,8 @@ const KanbanBoard = () => {
       try {
         await dispatch(updateTaskStatus({ id: draggedTask._id, status })).unwrap();
         // Show success feedback
-        console.log(`Task "${draggedTask.title}" moved to ${status}`);
       } catch (error) {
         console.error('Failed to update task status:', error);
-        // You could add a toast notification here
       } finally {
         setUpdatingTaskId(null);
         setDraggedTask(null);
@@ -181,11 +192,101 @@ const KanbanBoard = () => {
     );
   }
 
-  // Only show "no tasks" state if there are no tasks AND no filters are applied
-  if (allTasks.length === 0 && !hasActiveFilters) {
+  // Handle case when there's no active sprint but AI-generated sprints exist
+  if (!activeSprint && aiGeneratedSprints.length > 0) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
+        <div className="bg-blue-100 rounded-full p-6 mb-4">
+          <svg
+            className="w-12 h-12 text-blue-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+        </div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">
+          No Active Sprint
+        </h3>
+        <p className="text-gray-600 mb-4 max-w-md">
+          You have {aiGeneratedSprints.length} sprint{aiGeneratedSprints.length > 1 ? 's' : ''} ready. 
+          Please select an active sprint from the Sprint Management page to view tasks on the Kanban board.
+        </p>
+        <button 
+          onClick={handleGoToSprintManagement}
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          Go to Sprint Management
+        </button>
+      </div>
+    );
+  }
+
+  // Handle case when there's no active sprint and no AI-generated sprints
+  if (!activeSprint) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
+        <div className="bg-gray-100 rounded-full p-6 mb-4">
+          <svg
+            className="w-12 h-12 text-gray-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+            />
+          </svg>
+        </div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">
+          No Active Sprint
+        </h3>
+        <p className="text-gray-600 mb-4 max-w-md">
+          There's no active sprint. Create a sprint to start organizing tasks on the Kanban board.
+        </p>
+        {isProjectManager ? (
+          <button 
+            onClick={handleCreateSprint}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Create Sprint
+          </button>
+        ) : (
+          <p className="text-sm text-gray-500">
+            Contact your project manager to create sprints.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  // Only show "no tasks" state if there are no tasks in the active sprint AND no filters are applied
+  if (filteredTasks.length === 0 && !hasActiveFilters) {
     return (
       <div className="flex flex-col gap-4 h-full">
-
+        {/* Active Sprint Header */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">Active Sprint</h2>
+              <p className="text-sm text-gray-600">{activeSprint.title}</p>
+            </div>
+            <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+              Active
+            </span>
+          </div>
+        </div>
         
         {/* Empty State */}
         <div className="flex flex-col items-center justify-center min-h-[400px] text-center bg-white rounded-lg shadow-sm border border-gray-200">
@@ -206,10 +307,10 @@ const KanbanBoard = () => {
             </svg>
           </div>
           <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            No Tasks in This Sprint
+            No Tasks in Active Sprint
           </h3>
           <p className="text-gray-600 mb-4 max-w-md">
-            Get started by creating your first task.
+            There are no tasks assigned to the current active sprint. Add tasks to this sprint to see them on the Kanban board.
           </p>
           {isProjectManager ? (
             <button 
@@ -268,6 +369,19 @@ const KanbanBoard = () => {
           </p>
         </div>
       )}
+
+      {/* Active Sprint Header */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">Active Sprint</h2>
+            <p className="text-sm text-gray-600">{activeSprint.title}</p>
+          </div>
+          <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+            Active
+          </span>
+        </div>
+      </div>
 
       {/* Modern Filters */}
       <div className="flex flex-col gap-6">

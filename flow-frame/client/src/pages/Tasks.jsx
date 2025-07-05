@@ -101,8 +101,7 @@ const Tasks = () => {
         return;
       }
 
-      console.log("🎯 Frontend: Starting assignment for task:", taskId);
-      console.log("🎯 Frontend: Task data:", task);
+      
 
       // Show loading toast
       const loadingToast = toast({
@@ -124,8 +123,7 @@ const Tasks = () => {
         },
       };
 
-      console.log("🎯 Frontend: Request URL:", `/api/tasks/${taskId}/assign`);
-      console.log("🎯 Frontend: Request data:", requestData);
+
 
       // Call the ML assignment API with task data for AI-generated tasks
       const response = await axios.post(
@@ -169,11 +167,7 @@ const Tasks = () => {
         });
       }
     } catch (error) {
-      console.error("🎯 Frontend: Auto-assignment error:", error);
-      console.error("🎯 Frontend: Error response:", error.response);
-      console.error("🎯 Frontend: Error status:", error.response?.status);
-      console.error("🎯 Frontend: Error data:", error.response?.data);
-      console.error("🎯 Frontend: Error message:", error.message);
+      console.error("Auto-assignment error:", error);
 
       toast({
         title: "Assignment error",
