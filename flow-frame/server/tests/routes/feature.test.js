@@ -3,9 +3,9 @@ const request = require("supertest");
 const mongoose = require("mongoose");
 
 const app = require("./app.test");
-const Feature = require("../src/models/Feature");
-const Sprint = require("../src/models/Sprint");
-const { Project } = require("../src/models/Project");
+const Feature = require("../../src/models/Feature");
+const Sprint = require("../../src/models/Sprint");
+const { Project } = require("../../src/models/Project");
 
 describe("Features API router", function () {
   let sprint, project;

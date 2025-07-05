@@ -1,7 +1,7 @@
 const express = require("express");
-const tasksRouter = require("../src/routes/tasks");
-const projectRouter = require("../src/routes/project");
-const featuresRouter = require("../src/routes/features");
+const tasksRouter = require("../../src/routes/tasks");
+const projectRouter = require("../../src/routes/project");
+const featuresRouter = require("../../src/routes/features");
 
 const app = express();
 app.use(express.json());

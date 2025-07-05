@@ -1,4 +1,4 @@
-// tests/auth.test.js
+
 const express = require("express");
 const sinon = require("sinon");
 const { expect } = require("chai");
@@ -6,43 +6,35 @@ const request = require("supertest");
 const mongoose = require("mongoose");
 const proxyquire = require("proxyquire").noCallThru();
 
-// ---------------------------------------------------------------------------
-// stubs wired into the router via proxyquire
-// ---------------------------------------------------------------------------
+
 const sendEmailStub = sinon.stub().resolves(true);
 const signStub = sinon.stub().returns("fake-token");
 
-// lightweight auth middleware for protected routes
 const requireAuthStub = (req, _res, next) => {
   const hdr = req.headers["x-test-user-email"];
   if (hdr) {
-    // use the same model the router uses
-    const User = require("../src/models/User");
+    const User = require("../../src/models/User");
     User.findOne({ email: hdr }).then((u) => {
       req.user = u;
       next();
     });
   } else {
-    // simulate unauthenticated request
     return _res.status(401).json({ error: "Unauthorized" });
   }
 };
 
-// router with injected stubs
-const authRouter = proxyquire("../src/routes/auth", {
+const authRouter = proxyquire("../../src/routes/auth", {
   "../utils/email": { sendEmailVerification: sendEmailStub },
   "../utils/auth": { sign: signStub, requireAuth: requireAuthStub },
 });
 
-// express test app
 const app = express();
 app.use(express.json());
 app.use("/api/auth", authRouter);
 
-// mongoose model
-const User = require("../src/models/User");
+const User = require("../../src/models/User");
 
-// ---------------------------------------------------------------------------
+
 describe("Auth API router", function () {
   beforeEach(async () => {
     await mongoose.connection.db.dropDatabase();

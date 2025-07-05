@@ -5,10 +5,10 @@ const mongoose = require("mongoose");
 const app = require("./app.test");
 
 // Mongoose models
-const Task = require("../src/models/Task");
-const Feature = require("../src/models/Feature");
-const Sprint = require("../src/models/Sprint");
-const { Project } = require("../src/models/Project");
+const Task = require("../../src/models/Task");
+const Feature = require("../../src/models/Feature");
+const Sprint = require("../../src/models/Sprint");
+const { Project } = require("../../src/models/Project");
 
 describe("Tasks API router", function () {
   let sprint, feature, project;

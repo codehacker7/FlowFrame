@@ -4,10 +4,10 @@ const mongoose = require("mongoose");
 
 const app = require("./app.test");
 
-const { Project } = require("../src/models/Project");
-const Sprint = require("../src/models/Sprint");
-const Feature = require("../src/models/Feature");
-const Task = require("../src/models/Task");
+const { Project } = require("../../src/models/Project");
+const Sprint = require("../../src/models/Sprint");
+const Feature = require("../../src/models/Feature");
+const Task = require("../../src/models/Task");
 
 describe("Project API router", function () {
   beforeEach(async () => {

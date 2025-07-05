@@ -6,8 +6,8 @@ const request = require("supertest");
 const mongoose = require("mongoose");
 const proxyquire = require("proxyquire").noCallThru();
 
-const User = require("../src/models/User");
-const Invite = require("../src/models/Invite");
+const User = require("../../src/models/User");
+const Invite = require("../../src/models/Invite");
 
 const emailStub = sinon.stub().resolves(true);
 
@@ -21,7 +21,7 @@ const requireAuthStub = (req, res, next) => {
   }
 };
 
-const invitesRouter = proxyquire("../src/routes/invites", {
+const invitesRouter = proxyquire("../../src/routes/invites", {
   "../utils/email": { sendInvitationEmail: emailStub },
   "../utils/auth": { requireAuth: requireAuthStub },
 });
