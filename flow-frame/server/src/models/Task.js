@@ -1,6 +1,28 @@
 const mongoose = require("mongoose");
 const { Schema, Types } = mongoose;
 
+const attachmentSchema = new Schema({
+  name: { type: String, required: true },
+  originalName: { type: String, required: true },
+  mimeType: { type: String, required: true },
+  size: { type: Number, required: true },
+  data: { type: Buffer, required: true },
+  uploadedBy: {
+    type: Types.ObjectId,
+    ref: "User",
+    required: true,
+  },
+}, { timestamps: true });
+
+const commentSchema = new Schema({
+  text: { type: String, required: true },
+  author: {
+    type: Types.ObjectId,
+    ref: "User",
+    required: true,
+  },
+}, { timestamps: true });
+
 const taskSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -33,6 +55,8 @@ const taskSchema = new Schema(
       index: true,
       required: true,
     },
+    attachments: [attachmentSchema],
+    comments: [commentSchema],
   },
   { timestamps: true }
 );
