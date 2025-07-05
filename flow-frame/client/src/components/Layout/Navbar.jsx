@@ -30,7 +30,7 @@ export default function Navbar() {
     { name: "Dashboard", path: "/home", icon: BarChart3 },
     ...(isProjectManager ? [{ name: "Epic", path: "/epic-generator", icon: CheckSquare }] : []),
     { name: "Boards", path: "/boards", icon: Kanban },
-    { name: "Sprints", path: "/sprints", icon: Calendar },
+    ...(isProjectManager ? [{ name: "Sprints", path: "/sprints", icon: Calendar }] : []),
     { name: "Backlog", path: "/backlog", icon: List },
   ];
 
