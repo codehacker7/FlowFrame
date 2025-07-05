@@ -3,6 +3,15 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { User, BarChart3, Kanban, Zap, List, Calendar } from "lucide-react";
 import { CheckSquare } from "lucide-react";
 
+// Minimal task productivity and sprint management logo
+const FlowFrameLogo = ({ size = 40, className = "" }) => (
+  <div className={`relative ${className}`} style={{ width: size, height: size }}>
+    <div className="absolute top-2 left-2 w-8 h-3 bg-gray-300 rounded-sm"></div>
+    <div className="absolute top-5 left-2 w-6 h-3 bg-blue-300 rounded-sm"></div>
+    <div className="absolute top-2 left-2 w-3 h-8 bg-indigo-300 rounded-sm"></div>
+  </div>
+);
+
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,9 +48,7 @@ export default function Navbar() {
         className="flex items-center gap-3 cursor-pointer group"
         onClick={() => handleNavigation("/home")}
       >
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-200">
-          <Zap size={24} className="text-white" />
-        </div>
+        <FlowFrameLogo size={40} className="group-hover:scale-105 transition-transform duration-200" />
         <span className="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
           FlowFrame
         </span>

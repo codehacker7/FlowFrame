@@ -67,8 +67,12 @@ function Login() {
       <div className="w-full max-w-md">
         {/* Logo/Brand Section */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl mb-4">
-            <span className="text-2xl font-bold text-white">F</span>
+          <div className="inline-flex items-center justify-center mb-4">
+            <div className="relative w-16 h-16">
+              <div className="absolute top-3 left-3 w-10 h-4 bg-gray-300 rounded-sm"></div>
+              <div className="absolute top-8 left-3 w-8 h-4 bg-blue-300 rounded-sm"></div>
+              <div className="absolute top-3 left-3 w-4 h-10 bg-indigo-300 rounded-sm"></div>
+            </div>
           </div>
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome back</h1>
           <p className="text-gray-600">Sign in to your FlowFrame account</p>
