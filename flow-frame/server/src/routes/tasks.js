@@ -6,6 +6,7 @@ const Task = require("../models/Task");
 const Feature = require("../models/Feature");
 const Sprint = require("../models/Sprint");
 const { Project } = require("../models/Project");
+const { requireAuth } = require("../utils/auth");
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -612,6 +613,7 @@ router.delete(
 // Comments routes
 router.post(
   "/:taskId/comments",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const { taskId } = req.params;
     const { text } = req.body;
@@ -627,9 +629,12 @@ router.post(
 
     const newComment = {
       text: text.trim(),
-      author: req.user?._id || null,
+      author: req.user._id,
     };
 
+    // Clean up any existing comments with null authors
+    task.comments = task.comments.filter(comment => comment.author !== null);
+    
     task.comments.push(newComment);
     await task.save();
 
@@ -659,12 +664,15 @@ router.get(
       return res.status(404).json({ message: "Task not found" });
     }
 
-    res.json(task.comments);
+    // Filter out comments with null authors to avoid validation errors
+    const validComments = task.comments.filter(comment => comment.author !== null);
+    res.json(validComments);
   })
 );
 
 router.delete(
   "/:taskId/comments/:commentId",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const { taskId, commentId } = req.params;
 
