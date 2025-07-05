@@ -371,15 +371,10 @@ const KanbanBoard = () => {
       )}
 
       {/* Active Sprint Header */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">Active Sprint</h2>
-            <p className="text-sm text-gray-600">{activeSprint.title}</p>
-          </div>
-          <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
-            Active
-          </span>
+      <div className="bg-gray-50 rounded-lg p-3">
+        <div>
+          <h2 className="text-sm font-medium text-gray-700">Active Sprint</h2>
+          <p className="text-xs text-gray-500">{activeSprint.title}</p>
         </div>
       </div>
 
