@@ -1,8 +1,8 @@
-# 🤖 ML Assignment Service
+# ML Assignment Service
 
-Intelligent task assignment service for FlowFrame using machine learning.
+Intelligent task assignment service for FlowFrame using machine learning algorithms.
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -55,12 +55,11 @@ python main.py
 ### 4. Verify Setup
 
 ```bash
-
 # Manual health check
 curl http://localhost:8001/health
 ```
 
-## 📊 API Endpoints
+## API Endpoints
 
 ### Health & Status
 
@@ -69,7 +68,7 @@ curl http://localhost:8001/health
 - `GET /` - Service information
 - `GET /model-status` - ML model status and configuration
 
-### ✨ ML Assignment Endpoints (Step 2 Complete)
+### ML Assignment Endpoints
 
 - `POST /assign-task` - **Assign single task using ML algorithm**
 - `POST /assign-sprint` - **Bulk assign sprint tasks**
@@ -125,19 +124,19 @@ curl -X POST http://localhost:8001/assign-task \
 }
 ```
 
-## 🔬 Step 2: Core ML Algorithm Features
+## Core ML Algorithm Features
 
-### ✅ Implemented Features
+### Implemented Features
 
-- **🧠 Semantic Text Analysis**: Uses sentence-transformers for task description embeddings
-- **🎯 Skill Matching**: Cosine similarity between task requirements and developer skills
-- **⚖️ Workload Balancing**: Dynamic consideration of current assignments and capacity
-- **📈 Experience Alignment**: Priority-experience matching for optimal task distribution
-- **🏆 Confidence Scoring**: Weighted scoring system with explainable reasoning
-- **👥 Top 3 Candidates**: Always returns ranked list of best matches
-- **🛡️ Edge Case Handling**: Robust error handling for all scenarios
+- **Semantic Text Analysis**: Uses sentence-transformers for task description embeddings
+- **Skill Matching**: Cosine similarity between task requirements and developer skills
+- **Workload Balancing**: Dynamic consideration of current assignments and capacity
+- **Experience Alignment**: Priority-experience matching for optimal task distribution
+- **Confidence Scoring**: Weighted scoring system with explainable reasoning
+- **Top 3 Candidates**: Always returns ranked list of best matches
+- **Edge Case Handling**: Robust error handling for all scenarios
 
-### 🧮 ML Algorithm Details
+### ML Algorithm Details
 
 1. **Task Embedding Generation**:
 
@@ -166,11 +165,11 @@ curl -X POST http://localhost:8001/assign-task \
    - High-priority tasks prefer senior developers
    - Accounts for current availability for urgent work
 
-## 🧠 How Auto Assignment Works
+## How Auto Assignment Works
 
-### 🔍 Semantic Task Understanding
+### Semantic Task Understanding
 
-The system uses an advanced **sentence transformer model** (`all-MiniLM-L6-v2`) to understand tasks at a semantic level:
+The system uses a sentence transformer model (`all-MiniLM-L6-v2`) to understand tasks at a semantic level:
 
 ```python
 # Convert task description to vector embedding
@@ -178,9 +177,9 @@ task_description = f"{task.title} {task.description}"
 task_embedding = self.sentence_model.encode([task_description])[0]
 ```
 
-This AI model converts text like _"Build React authentication component with JWT tokens"_ into a **384-dimensional vector** that captures the semantic meaning, context, and technical requirements of the task.
+This model converts text like "Build React authentication component with JWT tokens" into a 384-dimensional vector that captures the semantic meaning, context, and technical requirements of the task.
 
-### 🎯 Intelligent Skill Matching Process
+### Intelligent Skill Matching Process
 
 For each team member, the system:
 
@@ -198,17 +197,17 @@ For each team member, the system:
    score = max(0.0, (similarity + 1) / 2)  # Normalize to 0-1 range
    ```
 
-### 🤖 Automatic Task Type Detection
+### Automatic Task Type Detection
 
-The AI automatically detects task types through semantic understanding:
+The system automatically detects task types through semantic understanding:
 
-- **🎨 UI/Frontend Tasks**: Words like "React", "component", "interface", "CSS", "responsive" → matches users with frontend skills
-- **⚙️ Backend Tasks**: Words like "API", "database", "server", "authentication", "microservices" → matches backend developers
-- **🔧 DevOps Tasks**: Words like "deployment", "Docker", "pipeline", "CI/CD" → matches DevOps specialists
-- **🧪 Testing Tasks**: Words like "testing", "automation", "QA", "selenium" → matches QA engineers
-- **🎨 Design Tasks**: Words like "UI/UX", "wireframes", "prototype", "design system" → matches designers
+- **Frontend Tasks**: Words like "React", "component", "interface", "CSS", "responsive" → matches users with frontend skills
+- **Backend Tasks**: Words like "API", "database", "server", "authentication", "microservices" → matches backend developers
+- **DevOps Tasks**: Words like "deployment", "Docker", "pipeline", "CI/CD" → matches DevOps specialists
+- **Testing Tasks**: Words like "testing", "automation", "QA", "selenium" → matches QA engineers
+- **Design Tasks**: Words like "UI/UX", "wireframes", "prototype", "design system" → matches designers
 
-### 📚 Experience & Past Work Analysis
+### Experience & Past Work Analysis
 
 The system analyzes developer experience using the `past_issues_solved` field:
 
@@ -220,13 +219,13 @@ if completed_tasks > 0:
 
 **Examples from real data**:
 
-- _"Built responsive product catalog with infinite scroll"_ → High score for UI tasks
-- _"Implemented OAuth2 authentication flow"_ → High score for auth-related backend tasks
-- _"Architected scalable notification system handling 1M+ daily messages"_ → High score for complex backend architecture
+- "Built responsive product catalog with infinite scroll" → High score for UI tasks
+- "Implemented OAuth2 authentication flow" → High score for auth-related backend tasks
+- "Architected scalable notification system handling 1M+ daily messages" → High score for complex backend architecture
 
-### ⚖️ Advanced Scoring Algorithm
+### Advanced Scoring Algorithm
 
-The final assignment uses a **weighted multi-factor scoring system**:
+The final assignment uses a weighted multi-factor scoring system:
 
 ```python
 total_score = (
@@ -237,13 +236,13 @@ total_score = (
 )
 ```
 
-### 🎯 Real-World Example
+### Real-World Example
 
-**Task**: _"Implement real-time chat feature using WebSockets and React"_
+**Task**: "Implement real-time chat feature using WebSockets and React"
 
 **Analysis Process**:
 
-1. **Semantic Understanding**: AI identifies this as a full-stack task requiring both frontend (React) and backend (WebSockets) skills
+1. **Semantic Understanding**: The system identifies this as a full-stack task requiring both frontend (React) and backend (WebSockets) skills
 2. **Candidate Scoring**:
    - **Alice (Frontend Dev)**: Skill: 0.85, Workload: 0.60, Experience: 0.80 → **Total: 0.73**
    - **Bob (Backend Dev)**: Skill: 0.65, Workload: 0.90, Experience: 0.90 → **Total: 0.74**
@@ -251,7 +250,7 @@ total_score = (
 
 **Result**: Charlie gets assigned because of the highest combined score, balancing all factors.
 
-### 🛡️ Fallback & Error Handling
+### Fallback & Error Handling
 
 When the ML service is unavailable, the system uses intelligent fallbacks:
 
@@ -267,9 +266,9 @@ const assigned = availableMembers.sort(
 )[0];
 ```
 
-This ensures **100% uptime** for task assignment even during ML service maintenance.
+This ensures reliable task assignment even during ML service maintenance.
 
-## 🐳 Docker Usage
+## Docker Usage
 
 ### Build Container
 
@@ -285,7 +284,7 @@ docker run -p 8001:8001 \
   ml-assignment
 ```
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 ml-assignment/
@@ -295,10 +294,10 @@ ml-assignment/
 ├── README.md                # This file
 ├── models/
 │   ├── __init__.py
-│   └── task_assignment_model.py  # 🧠 Core ML logic (COMPLETE)
+│   └── task_assignment_model.py  # Core ML logic
 ├── api/
 │   ├── __init__.py
-│   ├── assignment_routes.py      # 🔗 ML assignment endpoints
+│   ├── assignment_routes.py      # ML assignment endpoints
 │   └── data_mapper.py           # Node.js → Python data adapter
 ├── utils/
 │   ├── __init__.py
@@ -307,7 +306,7 @@ ml-assignment/
     └── users.csv              # Test user data
 ```
 
-## 🔄 Integration with MERN Stack
+## Integration with MERN Stack
 
 The ML service integrates with your existing FlowFrame architecture:
 
@@ -316,12 +315,12 @@ React Frontend (3000)
     ↓
 Node.js Server (8000)
     ↓
-ML Assignment Service (8001) ← Step 2 Complete
+ML Assignment Service (8001)
     ↓
 MongoDB (27017)
 ```
 
-## 🔧 Troubleshooting
+## Troubleshooting
 
 ### Service won't start
 
@@ -347,7 +346,7 @@ MongoDB (27017)
 - Check Dockerfile syntax
 - Ensure sufficient disk space
 
-## 📝 Logs
+## Logs
 
 The service uses structured JSON logging. Check logs for detailed information:
 

@@ -242,7 +242,7 @@ const EpicInputForm = ({ onTasksGenerated }) => {
               </span>
             </div>
             
-            <div className="relative">
+            {/* <div className="relative">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -274,9 +274,9 @@ const EpicInputForm = ({ onTasksGenerated }) => {
                   </>
                 )}
               </button>
-            </div>
+            </div> */}
 
-            {attachedDocuments.length > 0 && (
+            {/* {attachedDocuments.length > 0 && (
               <div className="space-y-3">
                 <h4 className="font-medium text-gray-900">Attached Documents ({attachedDocuments.length})</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -286,7 +286,7 @@ const EpicInputForm = ({ onTasksGenerated }) => {
                         key={index}
                         className="relative group bg-white border border-gray-200 rounded-lg p-3 hover:shadow-md transition-shadow"
                       >
-                        {/* Remove Button */}
+                       
                         <button
                           type="button"
                           onClick={() => removeDocument(index)}
@@ -296,7 +296,7 @@ const EpicInputForm = ({ onTasksGenerated }) => {
                         </button>
 
                         <div className="flex items-start gap-3">
-                          {/* Thumbnail or Icon */}
+                    
                           <div className="flex-shrink-0">
                             {doc.thumbnail ? (
                               <img
@@ -325,7 +325,7 @@ const EpicInputForm = ({ onTasksGenerated }) => {
                   })}
                 </div>
               </div>
-            )}
+            )} */}
           </div>
 
           <button

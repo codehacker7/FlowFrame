@@ -5,6 +5,7 @@ const { Project } = require("../models/Project");
 const Sprint = require("../models/Sprint");
 const Feature = require("../models/Feature");
 const Task = require("../models/Task");
+const User = require("../models/User");
 
 const router = express.Router();
 
@@ -109,7 +110,14 @@ router.post(
         let assigneeId = null;
         if (task.assignee && typeof task.assignee === 'string') {
           if (mongoose.Types.ObjectId.isValid(task.assignee)) {
+            // Already an ObjectId string
             assigneeId = task.assignee;
+          } else {
+            // Try to find user by name
+            const user = await User.findOne({ name: task.assignee });
+            if (user) {
+              assigneeId = user._id;
+            }
           }
         }
 

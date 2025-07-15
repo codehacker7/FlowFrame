@@ -1,3 +1,21 @@
+# FlowFrame Demo Login Credentials
+
+For TA testing, use the following accounts to log in:
+
+**Product Manager Account**
+
+- **Email:** manager@flowframe.com
+- **Password:** Manager123
+
+**Developer Account**
+
+- **Email:** monicacarr@stewart.com
+- **Password:** Designer123
+
+> _Note: These accounts are seeded in the database. If you need more roles or encounter login issues, please check the backend seed script or contact the team._
+
+---
+
 # Milestone 3
 
 ## Test Suite
@@ -5,6 +23,51 @@
 All unit & integration tests live under server/tests/.
 
 https://github.students.cs.ubc.ca/CPSC455-2025S/team08/tree/main/flow-frame/server/tests/
+
+### 📋 API Testing Coverage
+
+**Total Tests: 98 passing** ✅
+
+#### 🔐 **Authentication APIs** (50 tests)
+
+- **POST /api/auth/signup** - User registration with validation, invite tokens, email verification
+- **POST /api/auth/login** - User authentication with email verification checks
+- **POST /api/auth/verify-email** - Email verification token validation
+- **POST /api/auth/resend-verification** - Resend verification emails
+- **PATCH /api/auth/skills** - Update user skills (role-based access)
+- **POST /api/auth/update-password** - Password change with validation
+- **GET /api/auth/users** - User list for ML service integration
+
+#### 📝 **Project Management APIs** (7 tests)
+
+- **POST /api/project** - Create projects from approved tasks
+- **GET /api/project** - Fetch project data with populated relationships
+
+#### 📋 **Task Management APIs** (31 tests)
+
+- **POST /api/tasks/:id/assign** - Auto-assignment with ML integration
+- **GET /api/tasks** - Task retrieval with filtering
+- **PUT /api/tasks/:id** - Task updates and status changes
+- **DELETE /api/tasks/:id** - Task deletion with cleanup
+
+#### ✨ **Features APIs** (3 tests)
+
+- **POST /api/features** - Feature creation with validation
+- **GET /api/features** - Feature retrieval
+- **PUT /api/features/:id** - Feature updates
+
+#### 👥 **Invitations APIs** (4 tests)
+
+- **POST /api/invites** - Send team invitations
+- **GET /api/invites** - List pending invitations
+- **GET /api/invites/:token** - Validate invitation tokens
+- **DELETE /api/invites/:id** - Cancel invitations
+
+#### 🤖 **AI/ML Integration APIs** (3 tests)
+
+- **POST /api/llm/generate-tasks** - AI task generation from epic descriptions
+- **Integration with ML Assignment Service** - Auto-assignment algorithms
+- **Cross-service Communication** - Frontend ↔ Backend ↔ ML Service
 
 ### Run from the CLI
 
@@ -130,4 +193,3 @@ Open the file in your browser:
   - One-command deployment via Docker Compose.
   - to run the project, run the following command in the root directory:
   - docker-compose up --build
-
