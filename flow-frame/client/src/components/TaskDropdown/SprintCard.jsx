@@ -20,6 +20,7 @@ const SprintCard = ({
   getTicketNumber,
   getPriorityColor,
   openModal,
+  autoAssignTaskLoading,
 }) => {
   const sprint = useSelector(state => state.aiEpic.data.sprints[sprintId]);
   const features = useSelector(state => state.aiEpic.data.features);
@@ -95,6 +96,7 @@ const SprintCard = ({
                 onAutoAssignTask={onAutoAssignTask}
                 getTicketNumber={getTicketNumber}
                 getPriorityColor={getPriorityColor}
+                autoAssignTaskLoading={autoAssignTaskLoading}
               />
             ))}
           </div>

@@ -121,15 +121,17 @@ router.post(
           }
         }
 
+        const taskStatus = task.status || "todo";
         const newTask = new Task({
           title: task.title.trim(),
           description: task.description || "",
           estimatedHours: task.estimatedHours ?? 0,
+          inProgressStartTime: taskStatus === "in-progress" ? new Date() : null,
           assignee: assigneeId,
           priority: task.priority || "medium",
           featureId: createdFeatures[task.featureId],
           sprintId: taskSprintId,
-          status: task.status || "todo",
+          status: taskStatus,
         });
 
         const savedTask = await newTask.save();
@@ -192,7 +194,20 @@ router.post(
           ]
         });
 
-      res.status(201).json(populatedProject);
+      // Convert to plain object and include virtual fields
+      const projectWithVirtuals = populatedProject.toObject({ virtuals: true });
+      
+      // Ensure taskIds (populated tasks) also include virtual fields
+      if (projectWithVirtuals.taskIds) {
+        projectWithVirtuals.taskIds = projectWithVirtuals.taskIds.map(task => {
+          if (task && typeof task.toObject === 'function') {
+            return task.toObject({ virtuals: true });
+          }
+          return task;
+        });
+      }
+
+      res.status(201).json(projectWithVirtuals);
     } catch (err) {
       console.error(err);
       if (err.message) {
@@ -226,7 +241,21 @@ router.get(
     if (!project) {
       return res.status(404).json({ message: "Project not found" });
     }
-    res.status(200).json(project);
+    
+    // Convert to plain object and include virtual fields
+    const projectWithVirtuals = project.toObject({ virtuals: true });
+    
+    // Ensure taskIds (populated tasks) also include virtual fields
+    if (projectWithVirtuals.taskIds) {
+      projectWithVirtuals.taskIds = projectWithVirtuals.taskIds.map(task => {
+        if (task && typeof task.toObject === 'function') {
+          return task.toObject({ virtuals: true });
+        }
+        return task;
+      });
+    }
+    
+    res.status(200).json(projectWithVirtuals);
   })
 );
 

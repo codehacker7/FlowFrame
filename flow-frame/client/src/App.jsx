@@ -10,6 +10,8 @@ import TaskDetail from "./pages/TaskDetail.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
 import EmailVerification from "./pages/EmailVerification.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 import Profile from "./pages/Profile.jsx";
 
 
@@ -40,7 +42,7 @@ function ProjectManagerRoute({ children }) {
 
 function AppContent() {
   const location = useLocation();
-  const isAuthPage = location.pathname === "/login" || location.pathname === "/signup" || location.pathname === "/verify-email";
+  const isAuthPage = location.pathname === "/login" || location.pathname === "/signup" || location.pathname === "/verify-email" || location.pathname === "/forgot-password" || location.pathname.startsWith("/reset-password");
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -61,6 +63,8 @@ function AppContent() {
           <Route path="/login" element={<AuthRoute><Login /></AuthRoute>} />
           <Route path="/signup" element={<AuthRoute><Signup /></AuthRoute>} />
           <Route path="/verify-email" element={<EmailVerification />} />
+          <Route path="/forgot-password" element={<AuthRoute><ForgotPassword /></AuthRoute>} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/home" element={<ProtectedRoute><AnalyticsDashboard /></ProtectedRoute>} />
           <Route path="/boards" element={<ProtectedRoute><Boards /></ProtectedRoute>} />
           <Route path="/sprints" element={<ProtectedRoute><SprintBoard /></ProtectedRoute>} />

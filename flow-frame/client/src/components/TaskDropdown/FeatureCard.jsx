@@ -25,6 +25,7 @@ const FeatureCard = ({
   getTicketNumber,
   getPriorityColor,
   openModal,
+  autoAssignTaskLoading,
 }) => {
   const feature = useSelector(state => state.aiEpic.data.features[featureId]);
   const tasks = useSelector(state => state.aiEpic.data.tasks);
@@ -178,6 +179,7 @@ const FeatureCard = ({
               onApprovalChange={onApprovalChange}
               onAutoAssignTask={onAutoAssignTask}
               getTicketNumber={getTicketNumber}
+              autoAssignTaskLoading={autoAssignTaskLoading}
             />
           ))}
         </div>

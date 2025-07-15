@@ -76,6 +76,7 @@ router.post(
       title: title.trim(),
       description,
       estimatedHours,
+      inProgressStartTime: status === "in-progress" ? new Date() : null,
       assignee,
       priority,
       status,
@@ -135,18 +136,25 @@ router.put(
     }
 
     try {
+      const updateData = {
+        title: title.trim(),
+        description,
+        estimatedHours,
+        assignee,
+        priority,
+        status,
+        featureId,
+        sprintId,
+      };
+
+      // Track when work starts
+      if (status !== task.status && status === "in-progress") {
+        updateData.inProgressStartTime = new Date();
+      }
+
       const updatedTask = await Task.findByIdAndUpdate(
         taskId,
-        {
-          title: title.trim(),
-          description,
-          estimatedHours,
-          assignee,
-          priority,
-          status,
-          featureId,
-          sprintId,
-        },
+        updateData,
         { new: true }
       );
 
@@ -226,9 +234,16 @@ router.patch(
       return res.json(task);
     }
 
+    const updateData = { status };
+
+    // Track when work starts
+    if (status === "in-progress") {
+      updateData.inProgressStartTime = new Date();
+    }
+
     const updatedTask = await Task.findByIdAndUpdate(
       taskId,
-      { status },
+      updateData,
       { new: true }
     );
 

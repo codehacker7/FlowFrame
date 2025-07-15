@@ -177,6 +177,7 @@ Do NOT add any extra text. Just the raw JSON array.`;
             title: task.title,
             description: task.description,
             estimatedHours: task.estimatedHours || 2,
+            inProgressStartTime: null,
             assignee: null,
             priority: (task.priority || "medium").toLowerCase(),
             status: "todo",

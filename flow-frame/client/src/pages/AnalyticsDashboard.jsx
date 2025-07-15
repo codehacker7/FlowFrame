@@ -149,7 +149,7 @@ const AnalyticsDashboard = () => {
     // Get all tasks for the current sprint
     const sprintTasks = tasks.filter(task => task.sprintId === fallbackSprint._id);
     
-    // Calculate completed tasks for each user in this sprint
+    // Calculate performance metrics for each user in this sprint
     const userPerformance = usersArray.map(user => {
       // Handle both populated object and string ID for assignee
       const userSprintTasks = sprintTasks.filter(task => {
@@ -165,26 +165,53 @@ const AnalyticsDashboard = () => {
       const userCompletedTasks = getCompletedTasks(userSprintTasks);
       const userInProgressTasks = getInProgressTasks(userSprintTasks);
       
+      // Calculate time differences for completed tasks
+      const timeDifferences = userCompletedTasks
+        .filter(task => task.actualHours && task.estimatedHours)
+        .map(task => {
+          // Convert actualHours to total hours (handle both object and number formats)
+          let actualHoursTotal = 0;
+          if (typeof task.actualHours === 'object' && task.actualHours.hours !== undefined) {
+            // New format: { hours, minutes, totalMinutes }
+            actualHoursTotal = task.actualHours.hours + (task.actualHours.minutes / 60);
+          } else if (typeof task.actualHours === 'number') {
+            // Old format: decimal hours
+            actualHoursTotal = task.actualHours;
+          }
+          
+          const estimatedHours = task.estimatedHours || 0;
+          return actualHoursTotal - estimatedHours;
+        });
+      
+      // Calculate median of time differences
+      let medianTimeDifference = 0;
+      if (timeDifferences.length > 0) {
+        const sortedDifferences = timeDifferences.sort((a, b) => a - b);
+        const mid = Math.floor(sortedDifferences.length / 2);
+        if (sortedDifferences.length % 2 === 0) {
+          medianTimeDifference = (sortedDifferences[mid - 1] + sortedDifferences[mid]) / 2;
+        } else {
+          medianTimeDifference = sortedDifferences[mid];
+        }
+      }
+      
       return {
         ...user,
         completedTasks: userCompletedTasks.length,
         inProgressTasks: userInProgressTasks.length,
-        totalSprintTasks: userSprintTasks.length
+        totalSprintTasks: userSprintTasks.length,
+        medianTimeDifference: medianTimeDifference,
+        timeDifferences: timeDifferences
       };
     });
     
-    // Sort by completed tasks (descending) and then by in-progress tasks (descending)
-    const topPerformers = userPerformance
-      .filter(user => user.completedTasks > 0) // Only show users who have completed tasks in this sprint
-      .sort((a, b) => {
-        if (b.completedTasks !== a.completedTasks) {
-          return b.completedTasks - a.completedTasks;
-        }
-        return b.inProgressTasks - a.inProgressTasks;
-      })
-      .slice(0, 5); // Get top 5 performers
-    
+    // Sort by median time difference (ascending - lowest is best)
+    // Only include users who have completed tasks with time data
 
+    const topPerformers = userPerformance
+      .filter(user => user.completedTasks > 0 && user.timeDifferences.length > 0)
+      .sort((a, b) => a.medianTimeDifference - b.medianTimeDifference)
+      .slice(0, 3); // Get top 3 performers
     
     return topPerformers;
   };
@@ -583,18 +610,24 @@ const AnalyticsDashboard = () => {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-gray-900">{user.name}</p>
-                      <p className="text-xs text-gray-500">{user.completedTasks} completed this sprint</p>
+                      <p className="text-xs text-gray-500">{user.completedTasks} completed tasks</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-medium text-blue-600">{user.inProgressTasks}</p>
-                    <p className="text-xs text-gray-500">in progress</p>
+                    <p className={`text-sm font-medium ${
+                      user.medianTimeDifference < 0 ? 'text-green-600' : 
+                      user.medianTimeDifference > 0 ? 'text-red-600' : 'text-blue-600'
+                    }`}>
+                      {user.medianTimeDifference < 0 ? '-' : '+'}
+                      {Math.abs(user.medianTimeDifference).toFixed(1)}h
+                    </p>
+                    <p className="text-xs text-gray-500">median diff</p>
                   </div>
                 </div>
               ))}
               {getTopPerformersThisSprint().length === 0 && (
                 <div className="text-center py-4">
-                  <p className="text-sm text-gray-500">No tasks completed in this sprint yet</p>
+                  <p className="text-sm text-gray-500">No completed tasks with time data in this sprint</p>
                 </div>
               )}
             </div>
