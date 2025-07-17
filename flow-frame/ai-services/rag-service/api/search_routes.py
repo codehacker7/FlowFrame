@@ -331,3 +331,49 @@ async def find_similar_documents(
     except Exception as e:
         logger.error("Error finding similar documents", document_id=document_id, error=str(e))
         raise HTTPException(status_code=500, detail=f"Similar document search failed: {str(e)}") 
+
+@router.get("/debug/test-embeddings")
+async def test_embeddings(request: Request):
+    """Debug endpoint to test embedding generation and ChromaDB query"""
+    try:
+        rag_service = getattr(request.app.state, 'rag_service', None)
+        if not rag_service:
+            return {"error": "RAG service not initialized"}
+        
+        # Test embedding generation
+        test_query = "test authentication"
+        embedding = rag_service.generate_embeddings([test_query])[0]
+        
+        # Test ChromaDB collection access
+        collection = rag_service.collections["documents"]
+        
+        # Try to get all documents in collection
+        all_results = collection.get(limit=5, include=["metadatas", "documents", "embeddings"])
+        
+        # Try a simple query
+        query_results = collection.query(
+            query_embeddings=[embedding],
+            n_results=3,
+            include=["metadatas", "documents", "distances"]
+        )
+        
+        return {
+            "embedding_test": {
+                "query": test_query,
+                "embedding_shape": len(embedding),
+                "embedding_sample": embedding[:5].tolist()  # First 5 dimensions
+            },
+            "collection_test": {
+                "total_documents": len(all_results["ids"]) if all_results["ids"] else 0,
+                "sample_documents": all_results["documents"][:2] if all_results["documents"] else [],
+                "sample_metadata": all_results["metadatas"][:2] if all_results["metadatas"] else []
+            },
+            "query_test": {
+                "results_found": len(query_results["ids"][0]) if query_results["ids"] else 0,
+                "distances": query_results["distances"][0][:3] if query_results["distances"] else [],
+                "sample_content": query_results["documents"][0][:2] if query_results["documents"] else []
+            }
+        }
+        
+    except Exception as e:
+        return {"error": str(e), "type": type(e).__name__} 

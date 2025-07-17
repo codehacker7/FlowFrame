@@ -233,11 +233,16 @@ class RAGService:
             
             results = collection.query(**search_kwargs)
             
+            logger.info(f"ChromaDB query returned {len(results['ids'][0]) if results['ids'] else 0} results")
+            
             # Process results
             search_results = []
             for i in range(len(results["ids"][0])):
                 # Calculate similarity score
-                score = 1.0 - results["distances"][0][i]  # Convert distance to similarity
+                distance = results["distances"][0][i]
+                score = 1.0 - distance  # Convert distance to similarity
+                
+                logger.debug(f"Result {i}: distance={distance:.4f}, similarity={score:.4f}, threshold={similarity_threshold}")
                 
                 if score >= similarity_threshold:
                     result = {
@@ -245,15 +250,20 @@ class RAGService:
                         "content": results["documents"][0][i],
                         "metadata": results["metadatas"][0][i],
                         "similarity_score": float(score),
-                        "distance": float(results["distances"][0][i])
+                        "distance": float(distance)
                     }
                     search_results.append(result)
+                    logger.debug(f"Added result {i} to search results")
+                else:
+                    logger.debug(f"Filtered out result {i}: score {score:.4f} < threshold {similarity_threshold}")
             
             logger.info(
                 "Semantic search completed",
                 query_length=len(query),
                 collection=collection_type,
-                results=len(search_results),
+                total_found=len(results["ids"][0]) if results["ids"] else 0,
+                after_filtering=len(search_results),
+                similarity_threshold=similarity_threshold,
                 top_k=top_k
             )
             

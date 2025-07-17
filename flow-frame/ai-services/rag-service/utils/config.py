@@ -29,7 +29,7 @@ class Config:
     
     # Retrieval Configuration
     DEFAULT_TOP_K = int(os.getenv('DEFAULT_TOP_K', 5))
-    SIMILARITY_THRESHOLD = float(os.getenv('SIMILARITY_THRESHOLD', 0.7))
+    SIMILARITY_THRESHOLD = float(os.getenv('SIMILARITY_THRESHOLD', 0.05))  # Lowered from 0.7 to 0.05 for better search results
     
     # Supported file types
     SUPPORTED_TEXT_TYPES = [

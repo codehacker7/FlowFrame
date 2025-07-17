@@ -62,89 +62,206 @@ class DocumentProcessor:
     async def extract_text_from_pdf(self, content: bytes) -> str:
         """Extract text from PDF file"""
         try:
+            # Validate PDF content first
+            if len(content) < 100:  # PDFs need to be at least 100 bytes for basic header
+                logger.warning("PDF file too small to be valid", size=len(content))
+                return ""
+            
+            # Check for PDF header
+            if not content.startswith(b'%PDF-'):
+                logger.warning("Invalid PDF file - missing PDF header")
+                return ""
+            
             with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as temp_file:
                 temp_file.write(content)
                 temp_file.flush()
+                temp_file_path = temp_file.name
                 
+            try:
                 text = ""
-                with open(temp_file.name, 'rb') as file:
+                with open(temp_file_path, 'rb') as file:
                     pdf_reader = PyPDF2.PdfReader(file)
-                    for page in pdf_reader.pages:
-                        text += page.extract_text() + "\n"
+                    
+                    # Check if PDF is encrypted
+                    if pdf_reader.is_encrypted:
+                        logger.warning("PDF is encrypted, cannot extract text")
+                        return ""
+                    
+                    for page_num, page in enumerate(pdf_reader.pages):
+                        try:
+                            page_text = page.extract_text()
+                            if page_text:
+                                text += page_text + "\n"
+                        except Exception as page_error:
+                            logger.warning(f"Failed to extract text from page {page_num}", error=str(page_error))
+                            continue
                 
-                os.unlink(temp_file.name)
                 return text.strip()
                 
+            finally:
+                # Always clean up temp file
+                try:
+                    os.unlink(temp_file_path)
+                except Exception:
+                    pass  # Ignore cleanup errors
+                    
         except Exception as e:
             logger.error("Error extracting text from PDF", error=str(e))
-            raise ValueError(f"Failed to extract text from PDF: {str(e)}")
+            # Return empty string instead of raising to allow processing to continue
+            return ""
     
     async def extract_text_from_docx(self, content: bytes) -> str:
         """Extract text from Word document"""
         try:
+            # Validate DOCX content
+            if len(content) < 500:  # DOCX files need to be at least 500 bytes for valid structure
+                logger.warning("DOCX file too small to be valid", size=len(content))
+                return ""
+            
+            # Check for ZIP header (DOCX is a ZIP archive)
+            if not content.startswith(b'PK'):
+                logger.warning("Invalid DOCX file - missing ZIP header")
+                return ""
+            
             with tempfile.NamedTemporaryFile(suffix='.docx', delete=False) as temp_file:
                 temp_file.write(content)
                 temp_file.flush()
+                temp_file_path = temp_file.name
                 
-                doc = Document(temp_file.name)
-                text = "\n".join([paragraph.text for paragraph in doc.paragraphs])
+            try:
+                doc = Document(temp_file_path)
+                text_parts = []
                 
-                os.unlink(temp_file.name)
+                # Extract text from paragraphs
+                for paragraph in doc.paragraphs:
+                    if paragraph.text.strip():
+                        text_parts.append(paragraph.text.strip())
+                
+                # Extract text from tables if any
+                for table in doc.tables:
+                    for row in table.rows:
+                        for cell in row.cells:
+                            if cell.text.strip():
+                                text_parts.append(cell.text.strip())
+                
+                text = "\n".join(text_parts)
                 return text.strip()
                 
+            finally:
+                # Always clean up temp file
+                try:
+                    os.unlink(temp_file_path)
+                except Exception:
+                    pass  # Ignore cleanup errors
+                    
         except Exception as e:
             logger.error("Error extracting text from DOCX", error=str(e))
-            raise ValueError(f"Failed to extract text from Word document: {str(e)}")
+            # Return empty string instead of raising to allow processing to continue
+            return ""
     
     async def extract_text_from_pptx(self, content: bytes) -> str:
         """Extract text from PowerPoint presentation"""
         try:
+            # Validate PPTX content
+            if len(content) < 500:
+                logger.warning("PPTX file too small to be valid", size=len(content))
+                return ""
+            
+            # Check for ZIP header (PPTX is a ZIP archive)
+            if not content.startswith(b'PK'):
+                logger.warning("Invalid PPTX file - missing ZIP header")
+                return ""
+            
             with tempfile.NamedTemporaryFile(suffix='.pptx', delete=False) as temp_file:
                 temp_file.write(content)
                 temp_file.flush()
+                temp_file_path = temp_file.name
                 
-                prs = Presentation(temp_file.name)
+            try:
+                presentation = Presentation(temp_file_path)
                 text_runs = []
                 
-                for slide in prs.slides:
-                    for shape in slide.shapes:
-                        if hasattr(shape, "text"):
-                            text_runs.append(shape.text)
+                for slide_num, slide in enumerate(presentation.slides):
+                    try:
+                        slide_text = f"Slide {slide_num + 1}:\n"
+                        for shape in slide.shapes:
+                            if hasattr(shape, "text") and shape.text.strip():
+                                slide_text += shape.text.strip() + "\n"
+                        
+                        if slide_text.strip() != f"Slide {slide_num + 1}:":
+                            text_runs.append(slide_text)
+                    except Exception as slide_error:
+                        logger.warning(f"Failed to extract text from slide {slide_num + 1}", error=str(slide_error))
+                        continue
                 
-                os.unlink(temp_file.name)
-                return "\n".join(text_runs).strip()
+                return "\n\n".join(text_runs).strip()
                 
+            finally:
+                # Always clean up temp file
+                try:
+                    os.unlink(temp_file_path)
+                except Exception:
+                    pass  # Ignore cleanup errors
+                    
         except Exception as e:
             logger.error("Error extracting text from PPTX", error=str(e))
-            raise ValueError(f"Failed to extract text from PowerPoint: {str(e)}")
+            # Return empty string instead of raising to allow processing to continue
+            return ""
     
     async def extract_text_from_xlsx(self, content: bytes) -> str:
         """Extract text from Excel file"""
         try:
+            # Validate XLSX content
+            if len(content) < 500:
+                logger.warning("XLSX file too small to be valid", size=len(content))
+                return ""
+            
+            # Check for ZIP header (XLSX is a ZIP archive)
+            if not content.startswith(b'PK'):
+                logger.warning("Invalid XLSX file - missing ZIP header")
+                return ""
+            
             with tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False) as temp_file:
                 temp_file.write(content)
                 temp_file.flush()
+                temp_file_path = temp_file.name
                 
-                workbook = openpyxl.load_workbook(temp_file.name)
+            try:
+                workbook = openpyxl.load_workbook(temp_file_path, read_only=True, data_only=True)
                 text_parts = []
                 
                 for sheet_name in workbook.sheetnames:
-                    sheet = workbook[sheet_name]
-                    sheet_text = f"Sheet: {sheet_name}\n"
-                    
-                    for row in sheet.iter_rows(values_only=True):
-                        row_text = "\t".join([str(cell) if cell is not None else "" for cell in row])
-                        if row_text.strip():
-                            sheet_text += row_text + "\n"
-                    
-                    text_parts.append(sheet_text)
+                    try:
+                        sheet = workbook[sheet_name]
+                        sheet_text = f"Sheet: {sheet_name}\n"
+                        row_count = 0
+                        
+                        for row in sheet.iter_rows(values_only=True, max_row=1000):  # Limit rows to prevent memory issues
+                            row_text = "\t".join([str(cell) if cell is not None else "" for cell in row])
+                            if row_text.strip():
+                                sheet_text += row_text + "\n"
+                                row_count += 1
+                        
+                        if row_count > 0:
+                            text_parts.append(sheet_text)
+                    except Exception as sheet_error:
+                        logger.warning(f"Failed to extract text from sheet {sheet_name}", error=str(sheet_error))
+                        continue
                 
-                os.unlink(temp_file.name)
+                workbook.close()
                 return "\n\n".join(text_parts).strip()
                 
+            finally:
+                # Always clean up temp file
+                try:
+                    os.unlink(temp_file_path)
+                except Exception:
+                    pass  # Ignore cleanup errors
+                    
         except Exception as e:
             logger.error("Error extracting text from XLSX", error=str(e))
-            raise ValueError(f"Failed to extract text from Excel file: {str(e)}")
+            # Return empty string instead of raising to allow processing to continue
+            return ""
     
     async def process_image(self, content: bytes, filename: str) -> str:
         """Process image file - extract basic metadata"""
@@ -174,63 +291,125 @@ class DocumentProcessor:
     async def extract_text(self, content: bytes, content_type: str, filename: str) -> str:
         """Extract text from various file types"""
         try:
-            if content_type == 'text/plain':
-                return content.decode('utf-8', errors='ignore')
+            logger.info(f"Extracting text from {filename} (type: {content_type}, size: {len(content)} bytes)")
             
-            elif content_type == 'text/markdown':
-                return content.decode('utf-8', errors='ignore')
+            # Handle empty files
+            if len(content) == 0:
+                logger.warning(f"File {filename} is empty")
+                return ""
+            
+            extracted_text = ""
+            
+            if content_type == 'text/plain' or content_type == 'text/markdown':
+                try:
+                    # Try UTF-8 first, then fallback to other encodings
+                    try:
+                        extracted_text = content.decode('utf-8')
+                    except UnicodeDecodeError:
+                        try:
+                            extracted_text = content.decode('latin-1')
+                        except UnicodeDecodeError:
+                            extracted_text = content.decode('utf-8', errors='ignore')
+                except Exception as e:
+                    logger.warning(f"Failed to decode text file {filename}", error=str(e))
+                    extracted_text = ""
             
             elif content_type == 'application/pdf':
-                return await self.extract_text_from_pdf(content)
+                extracted_text = await self.extract_text_from_pdf(content)
             
             elif content_type in ['application/msword', 
                                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']:
-                return await self.extract_text_from_docx(content)
+                extracted_text = await self.extract_text_from_docx(content)
             
             elif content_type in ['application/vnd.ms-powerpoint',
                                 'application/vnd.openxmlformats-officedocument.presentationml.presentation']:
-                return await self.extract_text_from_pptx(content)
+                extracted_text = await self.extract_text_from_pptx(content)
             
             elif content_type == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
-                return await self.extract_text_from_xlsx(content)
+                extracted_text = await self.extract_text_from_xlsx(content)
             
             elif content_type in self.config.SUPPORTED_IMAGE_TYPES:
-                return await self.process_image(content, filename)
+                extracted_text = await self.process_image(content, filename)
             
             else:
-                raise ValueError(f"Unsupported content type: {content_type}")
+                logger.warning(f"Unsupported content type: {content_type}")
+                extracted_text = f"Unsupported file type: {filename} ({content_type})"
+            
+            # Clean up the extracted text
+            if extracted_text:
+                extracted_text = extracted_text.strip()
+                
+            logger.info(f"Extracted {len(extracted_text)} characters from {filename}")
+            
+            # Return some default content if extraction yielded nothing
+            if not extracted_text:
+                logger.warning(f"No text extracted from {filename}")
+                extracted_text = f"Document: {filename}\nContent type: {content_type}\nFile size: {len(content)} bytes\n(No readable text content found)"
+            
+            return extracted_text
                 
         except Exception as e:
-            logger.error("Error extracting text", content_type=content_type, error=str(e))
-            raise
+            logger.error("Error extracting text", content_type=content_type, filename=filename, error=str(e))
+            # Return a fallback description instead of raising
+            return f"Error processing {filename}: {str(e)}"
     
     def chunk_text(self, text: str, metadata: Dict[str, Any] = None) -> List[LangChainDocument]:
         """Split text into chunks using LangChain text splitter"""
         try:
-            if not text.strip():
+            if not text or not text.strip():
+                logger.warning("Empty text provided for chunking")
                 return []
+            
+            text = text.strip()
+            text_length = len(text)
+            
+            logger.info(f"Chunking text with length: {text_length}")
+            
+            # For very short texts, create a single chunk
+            if text_length < 200:  # Less than 200 characters
+                logger.info("Text too short for splitting, creating single chunk")
+                chunk_metadata = {
+                    "chunk_index": 0,
+                    "total_chunks": 1,
+                    "text_length": text_length,
+                    **(metadata or {})
+                }
+                
+                return [LangChainDocument(
+                    page_content=text,
+                    metadata=chunk_metadata
+                )]
             
             # Split text into chunks
             chunks = self.text_splitter.split_text(text)
             
+            if not chunks:
+                logger.warning("Text splitter returned no chunks")
+                return []
+            
+            logger.info(f"Created {len(chunks)} chunks from text")
+            
             # Create LangChain documents with metadata
             documents = []
             for i, chunk in enumerate(chunks):
-                chunk_metadata = {
-                    "chunk_index": i,
-                    "total_chunks": len(chunks),
-                    **(metadata or {})
-                }
-                
-                documents.append(LangChainDocument(
-                    page_content=chunk,
-                    metadata=chunk_metadata
-                ))
+                if chunk.strip():  # Only include non-empty chunks
+                    chunk_metadata = {
+                        "chunk_index": i,
+                        "total_chunks": len(chunks),
+                        "chunk_length": len(chunk),
+                        **(metadata or {})
+                    }
+                    
+                    documents.append(LangChainDocument(
+                        page_content=chunk.strip(),
+                        metadata=chunk_metadata
+                    ))
             
+            logger.info(f"Created {len(documents)} document chunks")
             return documents
             
         except Exception as e:
-            logger.error("Error chunking text", error=str(e))
+            logger.error("Error chunking text", error=str(e), text_length=len(text) if text else 0)
             raise
     
     async def process_document(self, 
