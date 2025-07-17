@@ -62,11 +62,6 @@ class DocumentProcessor:
     async def extract_text_from_pdf(self, content: bytes) -> str:
         """Extract text from PDF file"""
         try:
-            # Validate PDF content first
-            if len(content) < 100:  # PDFs need to be at least 100 bytes for basic header
-                logger.warning("PDF file too small to be valid", size=len(content))
-                return ""
-            
             # Check for PDF header
             if not content.startswith(b'%PDF-'):
                 logger.warning("Invalid PDF file - missing PDF header")
@@ -118,11 +113,6 @@ class DocumentProcessor:
     async def extract_text_from_docx(self, content: bytes) -> str:
         """Extract text from Word document"""
         try:
-            # Validate DOCX content
-            if len(content) < 500:  # DOCX files need to be at least 500 bytes for valid structure
-                logger.warning("DOCX file too small to be valid", size=len(content))
-                return ""
-            
             # Check for ZIP header (DOCX is a ZIP archive)
             if not content.startswith(b'PK'):
                 logger.warning("Invalid DOCX file - missing ZIP header")
@@ -172,11 +162,6 @@ class DocumentProcessor:
     async def extract_text_from_pptx(self, content: bytes) -> str:
         """Extract text from PowerPoint presentation"""
         try:
-            # Validate PPTX content
-            if len(content) < 500:
-                logger.warning("PPTX file too small to be valid", size=len(content))
-                return ""
-            
             # Check for ZIP header (PPTX is a ZIP archive)
             if not content.startswith(b'PK'):
                 logger.warning("Invalid PPTX file - missing ZIP header")
@@ -221,11 +206,6 @@ class DocumentProcessor:
     async def extract_text_from_xlsx(self, content: bytes) -> str:
         """Extract text from Excel file"""
         try:
-            # Validate XLSX content
-            if len(content) < 500:
-                logger.warning("XLSX file too small to be valid", size=len(content))
-                return ""
-            
             # Check for ZIP header (XLSX is a ZIP archive)
             if not content.startswith(b'PK'):
                 logger.warning("Invalid XLSX file - missing ZIP header")
