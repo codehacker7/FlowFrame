@@ -17,6 +17,7 @@ const SprintBreakdownHeader = ({
   onApproveAll,
   onAutoAssignAll,
   openModal,
+  autoAssignAllLoading,
 }) => {
   const dispatch = useDispatch();
 
@@ -82,10 +83,15 @@ const SprintBreakdownHeader = ({
         <Button
           variant="outline"
           onClick={onAutoAssignAll}
+          disabled={autoAssignAllLoading}
           className="flex items-center gap-2"
         >
-          <UserPlus size={16} />
-          Auto Assign All
+          {autoAssignAllLoading ? (
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
+          ) : (
+            <UserPlus size={16} />
+          )}
+          {autoAssignAllLoading ? "Assigning..." : "Auto Assign All"}
         </Button>
         <Button
           variant="outline"

@@ -5,6 +5,7 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Eye, EyeOff, Mail, Lock, User, ArrowRight, AlertCircle } from "lucide-react";
 import axios from "../api/axios";
+import PasswordStrength from "../components/ui/password-strength";
 
 function Signup() {
   const [searchParams] = useSearchParams();
@@ -243,6 +244,7 @@ function Signup() {
                   )}
                 </button>
               </div>
+              <PasswordStrength password={formData.password} />
             </div>
 
             <div className="space-y-2">

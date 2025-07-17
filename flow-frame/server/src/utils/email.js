@@ -11,7 +11,11 @@ const transporter = nodemailer.createTransport({
 
 // Send invitation email
 const sendInvitationEmail = async (email, inviteToken, invitedBy, role) => {
-  const inviteUrl = `${process.env.CLIENT_URL}/signup?token=${inviteToken}&email=${encodeURIComponent(email)}`;
+  // Ensure CLIENT_URL doesn't end with a slash to avoid double slashes
+  const baseUrl = process.env.CLIENT_URL?.endsWith('/') 
+    ? process.env.CLIENT_URL.slice(0, -1) 
+    : process.env.CLIENT_URL;
+  const inviteUrl = `${baseUrl}/signup?token=${inviteToken}&email=${encodeURIComponent(email)}`;
   
   const roleLabels = {
     user: 'User',
@@ -97,7 +101,11 @@ const sendInvitationEmail = async (email, inviteToken, invitedBy, role) => {
 
 // Send email verification email
 const sendEmailVerification = async (email, verificationToken) => {
-  const verificationUrl = `${process.env.CLIENT_URL}/verify-email?token=${verificationToken}`;
+  // Ensure CLIENT_URL doesn't end with a slash to avoid double slashes
+  const baseUrl = process.env.CLIENT_URL?.endsWith('/') 
+    ? process.env.CLIENT_URL.slice(0, -1) 
+    : process.env.CLIENT_URL;
+  const verificationUrl = `${baseUrl}/verify-email?token=${verificationToken}`;
   
   const mailOptions = {
     from: process.env.EMAIL_USER,
@@ -154,7 +162,71 @@ const sendEmailVerification = async (email, verificationToken) => {
   }
 };
 
+// Send password reset email
+const sendPasswordResetEmail = async (email, resetToken) => {
+  // Ensure CLIENT_URL doesn't end with a slash to avoid double slashes
+  const baseUrl = process.env.CLIENT_URL?.endsWith('/') 
+    ? process.env.CLIENT_URL.slice(0, -1) 
+    : process.env.CLIENT_URL;
+  const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`;
+  
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: 'Reset your FlowFrame password',
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; color: white;">
+          <h1 style="margin: 0; font-size: 28px;">FlowFrame</h1>
+          <p style="margin: 10px 0 0 0; opacity: 0.9;">Password Reset</p>
+        </div>
+        
+        <div style="padding: 30px; background: white;">
+          <h2 style="color: #333; margin-bottom: 20px;">Reset your password</h2>
+          
+          <p style="color: #666; line-height: 1.6; margin-bottom: 20px;">
+            We received a request to reset your password for your FlowFrame account. Click the button below to create a new password.
+          </p>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${resetUrl}" 
+               style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+                      color: white; 
+                      padding: 15px 30px; 
+                      text-decoration: none; 
+                      border-radius: 8px; 
+                      display: inline-block; 
+                      font-weight: bold;
+                      font-size: 16px;">
+              Reset Password
+            </a>
+          </div>
+          
+          <p style="color: #999; font-size: 14px; margin-top: 30px;">
+            This password reset link will expire in 1 hour. If you didn't request a password reset, you can safely ignore this email.
+          </p>
+        </div>
+        
+        <div style="background: #f8f9fa; padding: 20px; text-align: center; color: #666;">
+          <p style="margin: 0; font-size: 14px;">
+            © 2024 FlowFrame. All rights reserved.
+          </p>
+        </div>
+      </div>
+    `,
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+    return true;
+  } catch (error) {
+    console.error('Error sending password reset email:', error);
+    return false;
+  }
+};
+
 module.exports = {
   sendInvitationEmail,
   sendEmailVerification,
+  sendPasswordResetEmail,
 };

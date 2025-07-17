@@ -579,9 +579,7 @@ const Backlog = () => {
                       )}
                     </div>
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
+
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -592,7 +590,15 @@ const Backlog = () => {
                     onClick={() => navigate(`/task/${task._id}`)}
                   >
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">
-                      {task._id.slice(-8)}
+                      <button 
+                        className="text-blue-600 hover:text-blue-900 transition-colors font-mono"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/task/${task._id}`);
+                        }}
+                      >
+                        {task._id.slice(-8)}
+                      </button>
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm font-medium text-gray-900">{task.title}</div>
@@ -638,11 +644,7 @@ const Backlog = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {task.sprintId ? sprintsArray.find(s => s._id === task.sprintId)?.title : 'Backlog'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-blue-600 hover:text-blue-900 transition-colors">
-                        Edit
-                      </button>
-                    </td>
+
                   </tr>
                 ))}
               </tbody>

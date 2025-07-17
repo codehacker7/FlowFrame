@@ -17,6 +17,7 @@ const TaskCard = ({
   onAutoAssignTask,
   getTicketNumber,
   openModal,
+  autoAssignTaskLoading,
 }) => {
   const task = useSelector(state => state.aiEpic.data.tasks[taskId]);
   const users = useSelector(state => state.users.data);
@@ -133,13 +134,18 @@ const TaskCard = ({
               {!assignee && (
                 <button
                   onClick={() => onAutoAssignTask(task.id)}
-                  className="p-1.5 hover:bg-primary/10 rounded transition-colors"
+                  disabled={autoAssignTaskLoading[task.id]}
+                  className="p-1.5 hover:bg-primary/10 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Auto assign"
                 >
-                  <UserPlus
-                    size={14}
-                    style={{ color: 'var(--color-primary)' }}
-                  />
+                  {autoAssignTaskLoading[task.id] ? (
+                    <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-current"></div>
+                  ) : (
+                    <UserPlus
+                      size={14}
+                      style={{ color: 'var(--color-primary)' }}
+                    />
+                  )}
                 </button>
               )}
             </div>

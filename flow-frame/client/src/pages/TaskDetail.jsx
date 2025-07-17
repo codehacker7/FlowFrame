@@ -617,6 +617,19 @@ const TaskDetail = () => {
                 )}
               </div>
 
+              {/* Actual Hours */}
+              <div className="border-b border-gray-100 pb-4">
+                <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
+                  Actual Hours
+                </label>
+                <div className="text-sm text-gray-900">
+                  {task.actualHours && 
+                    `${Math.floor(task.actualHours)}h ${Math.floor(task.actualHours % 60 * 60)}m`
+                    
+                  }
+                </div>
+              </div>
+
               {/* Created Date */}
               <div className="border-b border-gray-100 pb-4">
                 <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">

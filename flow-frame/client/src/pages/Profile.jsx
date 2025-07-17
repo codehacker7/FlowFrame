@@ -6,6 +6,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import axios from "../api/axios";
+import PasswordStrength from "../components/ui/password-strength";
 
 function Profile() {
   const [user, setUser] = useState(null);
@@ -349,6 +350,7 @@ function Profile() {
                     )}
                   </button>
                 </div>
+                <PasswordStrength password={passwordData.newPassword} />
               </div>
 
               <div className="space-y-2">

@@ -33,6 +33,8 @@ const userSchema = new mongoose.Schema(
     },
     emailVerificationToken: String,
     emailVerificationExpiresAt: Date,
+    passwordResetToken: String,
+    passwordResetExpiresAt: Date,
     invitedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

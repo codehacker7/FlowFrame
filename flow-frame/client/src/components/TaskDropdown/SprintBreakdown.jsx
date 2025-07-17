@@ -19,6 +19,8 @@ const SprintBreakdown = ({
   getTicketNumber,
   getPriorityColor,
   openModal,
+  autoAssignAllLoading,
+  autoAssignTaskLoading,
 }) => {
   const { sprints } = useSelector((state) => state.aiEpic.data);
 
@@ -32,6 +34,7 @@ const SprintBreakdown = ({
         onApproveAll={onApproveAll}
         onAutoAssignAll={onAutoAssignAll}
         openModal={openModal}
+        autoAssignAllLoading={autoAssignAllLoading}
       />
 
       {/* Sprint List */}
@@ -51,6 +54,7 @@ const SprintBreakdown = ({
               onAutoAssignTask={onAutoAssignTask}
               getTicketNumber={getTicketNumber}
               getPriorityColor={getPriorityColor}
+              autoAssignTaskLoading={autoAssignTaskLoading}
             />
           );
         })}
