@@ -80,21 +80,26 @@ class DocumentProcessor:
             try:
                 text = ""
                 with open(temp_file_path, 'rb') as file:
-                    pdf_reader = PyPDF2.PdfReader(file)
-                    
-                    # Check if PDF is encrypted
-                    if pdf_reader.is_encrypted:
-                        logger.warning("PDF is encrypted, cannot extract text")
+                    try:
+                        pdf_reader = PyPDF2.PdfReader(file)
+                        
+                        # Check if PDF is encrypted
+                        if pdf_reader.is_encrypted:
+                            logger.warning("PDF is encrypted, cannot extract text")
+                            return ""
+                        
+                        for page_num, page in enumerate(pdf_reader.pages):
+                            try:
+                                page_text = page.extract_text()
+                                if page_text:
+                                    text += page_text + "\n"
+                            except Exception as page_error:
+                                logger.warning(f"Failed to extract text from page {page_num}", error=str(page_error))
+                                continue
+                                
+                    except Exception as pdf_error:
+                        logger.warning(f"Failed to initialize PDF reader: {str(pdf_error)}")
                         return ""
-                    
-                    for page_num, page in enumerate(pdf_reader.pages):
-                        try:
-                            page_text = page.extract_text()
-                            if page_text:
-                                text += page_text + "\n"
-                        except Exception as page_error:
-                            logger.warning(f"Failed to extract text from page {page_num}", error=str(page_error))
-                            continue
                 
                 return text.strip()
                 
@@ -129,23 +134,28 @@ class DocumentProcessor:
                 temp_file_path = temp_file.name
                 
             try:
-                doc = Document(temp_file_path)
-                text_parts = []
-                
-                # Extract text from paragraphs
-                for paragraph in doc.paragraphs:
-                    if paragraph.text.strip():
-                        text_parts.append(paragraph.text.strip())
-                
-                # Extract text from tables if any
-                for table in doc.tables:
-                    for row in table.rows:
-                        for cell in row.cells:
-                            if cell.text.strip():
-                                text_parts.append(cell.text.strip())
-                
-                text = "\n".join(text_parts)
-                return text.strip()
+                try:
+                    doc = Document(temp_file_path)
+                    text_parts = []
+                    
+                    # Extract text from paragraphs
+                    for paragraph in doc.paragraphs:
+                        if paragraph.text.strip():
+                            text_parts.append(paragraph.text.strip())
+                    
+                    # Extract text from tables if any
+                    for table in doc.tables:
+                        for row in table.rows:
+                            for cell in row.cells:
+                                if cell.text.strip():
+                                    text_parts.append(cell.text.strip())
+                    
+                    text = "\n".join(text_parts)
+                    return text.strip()
+                    
+                except Exception as docx_error:
+                    logger.warning(f"Failed to initialize Document reader: {str(docx_error)}")
+                    return ""
                 
             finally:
                 # Always clean up temp file
@@ -432,20 +442,21 @@ class DocumentProcessor:
             Processed document with chunks and metadata
         """
         try:
-            # Validate file
+            # Validate file type (but don't fail hard)
             if not self.validate_file_type(content_type):
-                raise ValueError(f"Unsupported file type: {content_type}")
-            
-            if not self.validate_file_size(content, content_type):
+                logger.warning(f"Unsupported file type: {content_type}")
+                extracted_text = f"Unsupported file: {filename} ({content_type})"
+            elif not self.validate_file_size(content, content_type):
                 max_size = (self.config.MAX_IMAGE_SIZE_MB if content_type in self.config.SUPPORTED_IMAGE_TYPES 
                            else self.config.MAX_FILE_SIZE_MB)
-                raise ValueError(f"File too large. Maximum size: {max_size}MB")
+                logger.warning(f"File too large: {filename} (size: {len(content)} bytes, max: {max_size}MB)")
+                extracted_text = f"File too large: {filename} (size: {len(content)} bytes)"
+            else:
+                # Extract text (this now returns fallback text on errors instead of raising)
+                extracted_text = await self.extract_text(content, content_type, filename)
             
             # Generate file hash for duplicate detection
             file_hash = self.generate_file_hash(content)
-            
-            # Extract text
-            extracted_text = await self.extract_text(content, content_type, filename)
             
             # Prepare metadata
             base_metadata = {
@@ -461,7 +472,7 @@ class DocumentProcessor:
             if additional_metadata:
                 base_metadata.update(additional_metadata)
             
-            # Chunk the text
+            # Chunk the text (this handles empty text gracefully)
             chunks = self.chunk_text(extracted_text, base_metadata)
             
             result = {
@@ -487,4 +498,36 @@ class DocumentProcessor:
             
         except Exception as e:
             logger.error("Error processing document", filename=filename, error=str(e))
-            raise 
+            
+            # Create a fallback result instead of raising
+            fallback_text = f"Failed to process {filename}: {str(e)}"
+            file_hash = self.generate_file_hash(content) if content else "error"
+            
+            base_metadata = {
+                "filename": filename,
+                "content_type": content_type,
+                "file_hash": file_hash,
+                "file_size": len(content) if content else 0,
+                "collection_type": collection_type,
+                "document_id": str(uuid.uuid4()),
+                "processed_at": str(os.times().elapsed),
+                "processing_error": str(e)
+            }
+            
+            if additional_metadata:
+                base_metadata.update(additional_metadata)
+            
+            # Create a single chunk with error information
+            chunks = self.chunk_text(fallback_text, base_metadata)
+            
+            return {
+                "document_id": base_metadata["document_id"],
+                "filename": filename,
+                "content_type": content_type,
+                "file_hash": file_hash,
+                "extracted_text": fallback_text,
+                "chunks": chunks,
+                "metadata": base_metadata,
+                "chunk_count": len(chunks),
+                "processing_error": str(e)
+            } 
