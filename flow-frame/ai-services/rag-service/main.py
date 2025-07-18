@@ -5,6 +5,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import os
 
+# Disable ChromaDB telemetry to prevent capture() errors
+os.environ["ANONYMIZED_TELEMETRY"] = "False"
+
 from utils.config import Config
 from services.rag_service import RAGService
 

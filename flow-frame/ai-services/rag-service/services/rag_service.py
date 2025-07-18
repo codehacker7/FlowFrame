@@ -49,12 +49,21 @@ class RAGService:
             
             # Initialize ChromaDB client
             logger.info("Initializing ChromaDB client...")
+            chroma_settings = Settings(
+                anonymized_telemetry=False,
+                allow_reset=True,
+                is_persistent=True
+            )
+            
+            # Additional telemetry disabling
+            try:
+                chroma_settings.telemetry_enabled = False
+            except Exception:
+                pass  # Ignore if attribute doesn't exist
+                
             self.chroma_client = chromadb.PersistentClient(
                 path=self.config.CHROMA_PERSIST_DIR,
-                settings=Settings(
-                    anonymized_telemetry=False,
-                    allow_reset=True
-                )
+                settings=chroma_settings
             )
             
             # Initialize collections for different document types

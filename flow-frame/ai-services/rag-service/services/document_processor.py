@@ -117,10 +117,22 @@ class DocumentProcessor:
     async def extract_text_from_docx(self, content: bytes) -> str:
         """Extract text from Word document"""
         try:
-            # Check for ZIP header but don't fail immediately  
+            # Check for ZIP header
             has_zip_header = content.startswith(b'PK')
             if not has_zip_header:
-                logger.warning("Invalid DOCX file - missing ZIP header, attempting text extraction anyway")
+                logger.warning("Invalid DOCX file - missing ZIP header")
+                # Try to decode as plain text if it's a small file
+                if len(content) < 10000:  # Only try for small files
+                    try:
+                        decoded_text = content.decode('utf-8', errors='ignore').strip()
+                        if decoded_text and len(decoded_text) > 10:
+                            logger.info("Successfully decoded non-DOCX file as plain text")
+                            return f"Plain text content from {content[:100].decode('utf-8', errors='ignore')}...\n\nFull content:\n{decoded_text}"
+                    except Exception:
+                        pass
+                
+                # Return informative fallback for invalid DOCX
+                return f"Invalid DOCX file format detected.\nFile size: {len(content)} bytes.\nThis file does not have a valid DOCX structure (missing ZIP header).\nPlease ensure the file is properly saved as a .docx format.\nDocument uploaded for reference but content could not be extracted."
             
             with tempfile.NamedTemporaryFile(suffix='.docx', delete=False) as temp_file:
                 temp_file.write(content)
@@ -133,26 +145,36 @@ class DocumentProcessor:
                     text_parts = []
                     
                     # Extract text from paragraphs
+                    paragraph_count = 0
                     for paragraph in doc.paragraphs:
                         if paragraph.text.strip():
                             text_parts.append(paragraph.text.strip())
+                            paragraph_count += 1
                     
                     # Extract text from tables if any
+                    table_count = 0
                     for table in doc.tables:
+                        table_count += 1
                         for row in table.rows:
                             for cell in row.cells:
                                 if cell.text.strip():
                                     text_parts.append(cell.text.strip())
                     
+                    logger.info(f"DOCX processing: found {paragraph_count} paragraphs and {table_count} tables")
+                    
                     if text_parts:
                         text = "\n".join(text_parts)
+                        logger.info(f"Successfully extracted {len(text)} characters from DOCX")
                         return text.strip()
                     else:
-                        return f"DOCX file appears to be valid but contains no extractable text.\nFile size: {len(content)} bytes.\nThis may be an empty document or contains only formatting.\nDocument has been uploaded to the system."
+                        fallback_text = f"Valid DOCX file but no readable text content found.\nFile size: {len(content)} bytes.\nParagraphs checked: {paragraph_count}\nTables checked: {table_count}\nThis may be an empty document or contains only formatting/images.\nDocument has been uploaded to the system for reference."
+                        logger.warning("DOCX file processed but no text content found")
+                        return fallback_text
                     
                 except Exception as docx_error:
                     logger.warning(f"Failed to initialize Document reader: {str(docx_error)}")
-                    return f"DOCX processing failed for file.\nError: {str(docx_error)}\nFile size: {len(content)} bytes.\nThis document was uploaded but could not be processed due to format issues.\nPlease ensure the file is a valid DOCX format."
+                    fallback_text = f"DOCX processing failed.\nError: {str(docx_error)}\nFile size: {len(content)} bytes.\nThis document was uploaded but could not be processed due to format issues.\nThe file may be corrupted or use an unsupported DOCX variant.\nDocument uploaded for reference."
+                    return fallback_text
                 
             finally:
                 # Always clean up temp file
@@ -164,7 +186,8 @@ class DocumentProcessor:
         except Exception as e:
             logger.error("Error extracting text from DOCX", error=str(e))
             # Return substantial fallback text instead of empty string
-            return f"DOCX processing encountered an error: {str(e)}\nFile size: {len(content)} bytes.\nThe document was uploaded but text extraction failed.\nThis content serves as a placeholder to ensure the document is tracked in the system."
+            fallback_text = f"DOCX processing encountered an unexpected error: {str(e)}\nFile size: {len(content)} bytes.\nThe document was uploaded but text extraction failed.\nThis content serves as a placeholder to ensure the document is tracked in the system and can be referenced later."
+            return fallback_text
     
     async def extract_text_from_pptx(self, content: bytes) -> str:
         """Extract text from PowerPoint presentation"""
@@ -297,19 +320,29 @@ class DocumentProcessor:
             
             extracted_text = ""
             
-            if content_type == 'text/plain' or content_type == 'text/markdown':
+            if content_type == 'text/plain' or content_type == 'text/markdown' or filename.endswith('.txt'):
                 try:
                     # Try UTF-8 first, then fallback to other encodings
                     try:
                         extracted_text = content.decode('utf-8')
+                        logger.info(f"Successfully decoded {filename} as UTF-8")
                     except UnicodeDecodeError:
                         try:
                             extracted_text = content.decode('latin-1')
+                            logger.info(f"Successfully decoded {filename} as latin-1")
                         except UnicodeDecodeError:
                             extracted_text = content.decode('utf-8', errors='ignore')
+                            logger.warning(f"Decoded {filename} with errors ignored")
+                    
+                    # Ensure we have meaningful text
+                    if extracted_text and len(extracted_text.strip()) > 5:
+                        logger.info(f"Text file {filename} contains {len(extracted_text)} characters")
+                    else:
+                        logger.warning(f"Text file {filename} appears to be empty or very short")
+                        
                 except Exception as e:
                     logger.warning(f"Failed to decode text file {filename}", error=str(e))
-                    extracted_text = ""
+                    extracted_text = f"Failed to decode text file {filename}: {str(e)}\nFile size: {len(content)} bytes\nThis document was uploaded but could not be read as text."
             
             elif content_type == 'application/pdf':
                 extracted_text = await self.extract_text_from_pdf(content)
@@ -362,13 +395,15 @@ class DocumentProcessor:
             
             logger.info(f"Chunking text with length: {text_length}")
             
-            # For very short texts, create a single chunk
-            if text_length < 200:  # Less than 200 characters
-                logger.info("Text too short for splitting, creating single chunk")
+            # Always create at least one chunk, even for very short texts
+            # This ensures that all processed documents get stored
+            if text_length < 500:  # Increased threshold from 200 to 500
+                logger.info(f"Text length {text_length} chars - creating single chunk")
                 chunk_metadata = {
                     "chunk_index": 0,
                     "total_chunks": 1,
                     "text_length": text_length,
+                    "chunk_type": "single_chunk",
                     **(metadata or {})
                 }
                 
@@ -378,13 +413,42 @@ class DocumentProcessor:
                 )]
             
             # Split text into chunks
-            chunks = self.text_splitter.split_text(text)
+            try:
+                chunks = self.text_splitter.split_text(text)
+            except Exception as split_error:
+                logger.warning(f"Text splitter failed: {str(split_error)}, creating single chunk")
+                # Fallback to single chunk if splitter fails
+                chunk_metadata = {
+                    "chunk_index": 0,
+                    "total_chunks": 1,
+                    "text_length": text_length,
+                    "chunk_type": "fallback_single_chunk",
+                    "split_error": str(split_error),
+                    **(metadata or {})
+                }
+                
+                return [LangChainDocument(
+                    page_content=text,
+                    metadata=chunk_metadata
+                )]
             
             if not chunks:
-                logger.warning("Text splitter returned no chunks")
-                return []
+                logger.warning("Text splitter returned no chunks, creating fallback chunk")
+                # Create a fallback chunk if splitter returns empty
+                chunk_metadata = {
+                    "chunk_index": 0,
+                    "total_chunks": 1,
+                    "text_length": text_length,
+                    "chunk_type": "fallback_empty_splitter",
+                    **(metadata or {})
+                }
+                
+                return [LangChainDocument(
+                    page_content=text,
+                    metadata=chunk_metadata
+                )]
             
-            logger.info(f"Created {len(chunks)} chunks from text")
+            logger.info(f"Text splitter created {len(chunks)} chunks from text")
             
             # Create LangChain documents with metadata
             documents = []
@@ -394,6 +458,7 @@ class DocumentProcessor:
                         "chunk_index": i,
                         "total_chunks": len(chunks),
                         "chunk_length": len(chunk),
+                        "chunk_type": "normal_chunk",
                         **(metadata or {})
                     }
                     
@@ -402,12 +467,42 @@ class DocumentProcessor:
                         metadata=chunk_metadata
                     ))
             
-            logger.info(f"Created {len(documents)} document chunks")
+            # Ensure we always return at least one chunk
+            if not documents:
+                logger.warning("All chunks were empty after filtering, creating fallback chunk")
+                chunk_metadata = {
+                    "chunk_index": 0,
+                    "total_chunks": 1,
+                    "text_length": text_length,
+                    "chunk_type": "fallback_empty_filter",
+                    **(metadata or {})
+                }
+                
+                documents = [LangChainDocument(
+                    page_content=text,
+                    metadata=chunk_metadata
+                )]
+            
+            logger.info(f"Created {len(documents)} final document chunks")
             return documents
             
         except Exception as e:
             logger.error("Error chunking text", error=str(e), text_length=len(text) if text else 0)
-            raise
+            # Create an error chunk instead of raising
+            error_text = f"Error chunking text: {str(e)}\nOriginal text length: {len(text) if text else 0}\nOriginal text: {text[:500] if text else 'None'}..."
+            chunk_metadata = {
+                "chunk_index": 0,
+                "total_chunks": 1,
+                "text_length": len(error_text),
+                "chunk_type": "error_chunk",
+                "error": str(e),
+                **(metadata or {})
+            }
+            
+            return [LangChainDocument(
+                page_content=error_text,
+                metadata=chunk_metadata
+            )]
     
     async def process_document(self, 
                              content: bytes, 
@@ -459,8 +554,16 @@ class DocumentProcessor:
             if additional_metadata:
                 base_metadata.update(additional_metadata)
             
+            # Add more metadata about extraction
+            base_metadata["extracted_text_length"] = len(extracted_text)
+            base_metadata["total_chunks"] = 0  # Will be updated after chunking
+            
             # Chunk the text (this handles empty text gracefully)
+            logger.info(f"About to chunk text: length={len(extracted_text)}, first 100 chars: {extracted_text[:100]}")
             chunks = self.chunk_text(extracted_text, base_metadata)
+            
+            # Update metadata with actual chunk count
+            base_metadata["total_chunks"] = len(chunks)
             
             result = {
                 "document_id": base_metadata["document_id"],
@@ -478,7 +581,12 @@ class DocumentProcessor:
                 filename=filename,
                 content_type=content_type,
                 chunks=len(chunks),
-                text_length=len(extracted_text)
+                text_length=len(extracted_text),
+                chunk_details=[{
+                    "index": i,
+                    "length": len(chunk.page_content),
+                    "type": chunk.metadata.get("chunk_type", "unknown")
+                } for i, chunk in enumerate(chunks[:3])]  # Log first 3 chunks
             )
             
             return result
