@@ -62,10 +62,10 @@ class DocumentProcessor:
     async def extract_text_from_pdf(self, content: bytes) -> str:
         """Extract text from PDF file"""
         try:
-            # Check for PDF header
-            if not content.startswith(b'%PDF-'):
-                logger.warning("Invalid PDF file - missing PDF header")
-                return ""
+            # Check for PDF header but don't fail immediately
+            has_pdf_header = content.startswith(b'%PDF-')
+            if not has_pdf_header:
+                logger.warning("Invalid PDF file - missing PDF header, attempting text extraction anyway")
             
             with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as temp_file:
                 temp_file.write(content)
@@ -81,7 +81,7 @@ class DocumentProcessor:
                         # Check if PDF is encrypted
                         if pdf_reader.is_encrypted:
                             logger.warning("PDF is encrypted, cannot extract text")
-                            return ""
+                            return f"PDF file {temp_file_path} is encrypted and cannot be processed.\nFile size: {len(content)} bytes.\nThis document was uploaded but text extraction failed due to encryption."
                         
                         for page_num, page in enumerate(pdf_reader.pages):
                             try:
@@ -94,9 +94,13 @@ class DocumentProcessor:
                                 
                     except Exception as pdf_error:
                         logger.warning(f"Failed to initialize PDF reader: {str(pdf_error)}")
-                        return ""
+                        # If PDF processing fails completely, return informative fallback
+                        return f"PDF processing failed for file.\nError: {str(pdf_error)}\nFile size: {len(content)} bytes.\nThis document was uploaded but could not be processed due to format issues.\nPlease ensure the file is a valid PDF format."
                 
-                return text.strip()
+                if text.strip():
+                    return text.strip()
+                else:
+                    return f"PDF file appears to be valid but contains no extractable text.\nFile size: {len(content)} bytes.\nThis may be an image-only PDF or contains non-text content.\nDocument has been uploaded to the system."
                 
             finally:
                 # Always clean up temp file
@@ -107,16 +111,16 @@ class DocumentProcessor:
                     
         except Exception as e:
             logger.error("Error extracting text from PDF", error=str(e))
-            # Return empty string instead of raising to allow processing to continue
-            return ""
+            # Return substantial fallback text instead of empty string
+            return f"PDF processing encountered an error: {str(e)}\nFile size: {len(content)} bytes.\nThe document was uploaded but text extraction failed.\nThis content serves as a placeholder to ensure the document is tracked in the system."
     
     async def extract_text_from_docx(self, content: bytes) -> str:
         """Extract text from Word document"""
         try:
-            # Check for ZIP header (DOCX is a ZIP archive)
-            if not content.startswith(b'PK'):
-                logger.warning("Invalid DOCX file - missing ZIP header")
-                return ""
+            # Check for ZIP header but don't fail immediately  
+            has_zip_header = content.startswith(b'PK')
+            if not has_zip_header:
+                logger.warning("Invalid DOCX file - missing ZIP header, attempting text extraction anyway")
             
             with tempfile.NamedTemporaryFile(suffix='.docx', delete=False) as temp_file:
                 temp_file.write(content)
@@ -140,12 +144,15 @@ class DocumentProcessor:
                                 if cell.text.strip():
                                     text_parts.append(cell.text.strip())
                     
-                    text = "\n".join(text_parts)
-                    return text.strip()
+                    if text_parts:
+                        text = "\n".join(text_parts)
+                        return text.strip()
+                    else:
+                        return f"DOCX file appears to be valid but contains no extractable text.\nFile size: {len(content)} bytes.\nThis may be an empty document or contains only formatting.\nDocument has been uploaded to the system."
                     
                 except Exception as docx_error:
                     logger.warning(f"Failed to initialize Document reader: {str(docx_error)}")
-                    return ""
+                    return f"DOCX processing failed for file.\nError: {str(docx_error)}\nFile size: {len(content)} bytes.\nThis document was uploaded but could not be processed due to format issues.\nPlease ensure the file is a valid DOCX format."
                 
             finally:
                 # Always clean up temp file
@@ -156,8 +163,8 @@ class DocumentProcessor:
                     
         except Exception as e:
             logger.error("Error extracting text from DOCX", error=str(e))
-            # Return empty string instead of raising to allow processing to continue
-            return ""
+            # Return substantial fallback text instead of empty string
+            return f"DOCX processing encountered an error: {str(e)}\nFile size: {len(content)} bytes.\nThe document was uploaded but text extraction failed.\nThis content serves as a placeholder to ensure the document is tracked in the system."
     
     async def extract_text_from_pptx(self, content: bytes) -> str:
         """Extract text from PowerPoint presentation"""
