@@ -80,7 +80,31 @@ const AssignmentResultModal = ({ isOpen, onClose, assignmentResult }) => {
                 <p className="font-medium text-gray-900">
                   {assignment.userName}
                 </p>
-                <p className="text-gray-600 text-sm">{assignment.userEmail}</p>
+                <div className="flex flex-col gap-1">
+                  <p className="text-gray-600 text-sm capitalize">
+                    {assignment.userRole || "developer"}
+                  </p>
+                  {assignment.userSkills &&
+                    assignment.userSkills.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {assignment.userSkills
+                          .slice(0, 3)
+                          .map((skill, index) => (
+                            <span
+                              key={index}
+                              className="px-1.5 py-0.5 bg-blue-100 text-blue-700 text-xs rounded"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        {assignment.userSkills.length > 3 && (
+                          <span className="text-gray-400 text-xs">
+                            +{assignment.userSkills.length - 3} more
+                          </span>
+                        )}
+                      </div>
+                    )}
+                </div>
               </div>
             </div>
           </div>
@@ -138,15 +162,43 @@ const AssignmentResultModal = ({ isOpen, onClose, assignmentResult }) => {
                 {alternatives.slice(0, 3).map((candidate, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between p-2 bg-white rounded border"
+                    className="flex items-center justify-between p-3 bg-white rounded border"
                   >
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 bg-gray-300 rounded-full flex items-center justify-center">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
                         <span className="text-gray-600 text-xs font-medium">
                           {candidate.name?.charAt(0)?.toUpperCase() || "U"}
                         </span>
                       </div>
-                      <span className="text-gray-700">{candidate.name}</span>
+                      <div className="flex flex-col">
+                        <span className="text-gray-700 font-medium">
+                          {candidate.name}
+                        </span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-gray-500 text-xs capitalize">
+                            {candidate.role || "developer"}
+                          </span>
+                          {candidate.skills && candidate.skills.length > 0 && (
+                            <div className="flex gap-1">
+                              {candidate.skills
+                                .slice(0, 2)
+                                .map((skill, skillIndex) => (
+                                  <span
+                                    key={skillIndex}
+                                    className="px-1 py-0.5 bg-gray-100 text-gray-600 text-xs rounded"
+                                  >
+                                    {skill}
+                                  </span>
+                                ))}
+                              {candidate.skills.length > 2 && (
+                                <span className="text-gray-400 text-xs">
+                                  +{candidate.skills.length - 2}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs">
