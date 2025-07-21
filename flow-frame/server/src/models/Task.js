@@ -28,6 +28,7 @@ const taskSchema = new Schema(
     title: { type: String, required: true, trim: true },
     description: { type: String, default: "" },
     estimatedHours: { type: Number, min: 0 },
+    inProgressStartTime: { type: Date, default: null },
     assignee: {
       type: Types.ObjectId,
       ref: "User",
@@ -60,5 +61,20 @@ const taskSchema = new Schema(
   },
   { timestamps: true }
 );
+
+// Virtual field to calculate actual hours
+taskSchema.virtual('actualHours').get(function() {
+  if (this.status === 'done' && this.inProgressStartTime) {
+    const totalMinutes = Math.floor((this.updatedAt - this.inProgressStartTime) / (1000 * 60));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return { hours, minutes, totalMinutes };
+  }
+  return { hours: 0, minutes: 0, totalMinutes: 0 };
+});
+
+// Ensure virtual fields are included when converting to JSON
+taskSchema.set('toJSON', { virtuals: true });
+taskSchema.set('toObject', { virtuals: true });
 
 module.exports = mongoose.model("Task", taskSchema);

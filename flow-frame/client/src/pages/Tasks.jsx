@@ -64,6 +64,8 @@ const Tasks = () => {
 
   const [assignmentResult, setAssignmentResult] = useState(null);
   const [showAssignmentModal, setShowAssignmentModal] = useState(false);
+  const [autoAssignAllLoading, setAutoAssignAllLoading] = useState(false);
+  const [autoAssignTaskLoading, setAutoAssignTaskLoading] = useState({});
 
   const { toast } = useToast();
 
@@ -91,6 +93,9 @@ const Tasks = () => {
 
   const autoAssignTask = async (taskId) => {
     try {
+      // Set loading state for this specific task
+      setAutoAssignTaskLoading(prev => ({ ...prev, [taskId]: true }));
+      
       const task = tasks[taskId];
       if (!task) {
         toast({
@@ -176,11 +181,17 @@ const Tasks = () => {
           `Failed to assign task. Status: ${error.response?.status || "unknown"}`,
         variant: "destructive",
       });
+    } finally {
+      // Clear loading state for this task
+      setAutoAssignTaskLoading(prev => ({ ...prev, [taskId]: false }));
     }
   };
 
   const autoAssignAllUnassigned = async () => {
     try {
+      // Set loading state for auto assign all
+      setAutoAssignAllLoading(true);
+      
       // Find all unassigned tasks
       const unassignedTasks = Object.values(tasks).filter(
         (task) => !task.assignee
@@ -263,6 +274,9 @@ const Tasks = () => {
         description: "Failed to process batch assignment. Please try again.",
         variant: "destructive",
       });
+    } finally {
+      // Clear loading state for auto assign all
+      setAutoAssignAllLoading(false);
     }
   };
 
@@ -395,6 +409,8 @@ const Tasks = () => {
               onApproveAll={handleApproveAll}
               getTicketNumber={getTicketNumber}
               getPriorityColor={getPriorityColor}
+              autoAssignAllLoading={autoAssignAllLoading}
+              autoAssignTaskLoading={autoAssignTaskLoading}
             />
 
             {isModalOpen && ModalComponent && (

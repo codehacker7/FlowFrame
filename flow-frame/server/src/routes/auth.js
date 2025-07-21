@@ -3,7 +3,7 @@ const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const Invite = require('../models/Invite');
 const { sign, requireAuth } = require('../utils/auth');
-const { sendEmailVerification } = require('../utils/email');
+const { sendEmailVerification, sendPasswordResetEmail } = require('../utils/email');
 const router = express.Router();
 
 /* POST /api/auth/signup */
@@ -186,6 +186,80 @@ router.post(
       res.json({ message: 'Verification email sent successfully' });
     } catch (error) {
       console.error('Error resending verification:', error);
+      res.status(500).json({ error: 'Server error' });
+    }
+  }
+);
+
+router.post(
+  '/forgot-password',
+  body('email')
+    .isEmail()
+    .withMessage('Please enter a valid email address'),
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const { email } = req.body;
+    try {
+      const user = await User.findOne({ email });
+      if (!user) {
+        // Don't reveal if user exists or not for security
+        return res.json({ message: 'If an account with that email exists, a password reset link has been sent.' });
+      }
+      
+      // Generate password reset token
+      user.passwordResetToken = require('crypto').randomBytes(32).toString('hex');
+      user.passwordResetExpiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+      await user.save();
+      
+      const emailSent = await sendPasswordResetEmail(email, user.passwordResetToken);
+      if (!emailSent) {
+        return res.status(500).json({ error: 'Failed to send password reset email' });
+      }
+      
+      res.json({ message: 'If an account with that email exists, a password reset link has been sent.' });
+    } catch (error) {
+      console.error('Error in forgot password:', error);
+      res.status(500).json({ error: 'Server error' });
+    }
+  }
+);
+
+router.post(
+  '/reset-password',
+  body('token')
+    .notEmpty()
+    .withMessage('Reset token is required'),
+  body('newPassword')
+    .isLength({ min: 6 })
+    .withMessage('Password must be at least 6 characters long'),
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const { token, newPassword } = req.body;
+    try {
+      const user = await User.findOne({
+        passwordResetToken: token,
+        passwordResetExpiresAt: { $gt: new Date() }
+      });
+      
+      if (!user) {
+        return res.status(400).json({ error: 'Invalid or expired reset token' });
+      }
+      
+      // Update password and clear reset token
+      user.password = newPassword;
+      user.passwordResetToken = undefined;
+      user.passwordResetExpiresAt = undefined;
+      await user.save();
+      
+      res.json({ message: 'Password reset successfully' });
+    } catch (error) {
+      console.error('Error resetting password:', error);
       res.status(500).json({ error: 'Server error' });
     }
   }

@@ -13,6 +13,7 @@ const allowedTaskFields = [
   "title",
   "description",
   "estimatedHours",
+  "inProgressStartTime",
   "assignee",
   "priority",
   "status",
