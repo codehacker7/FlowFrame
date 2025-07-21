@@ -45,18 +45,18 @@ const AssignmentResultModal = ({ isOpen, onClose, assignmentResult }) => {
   };
 
   const InfoTooltip = ({ title, info }) => (
-    <div className="flex items-center gap-2 group relative z-50">
+    <div className="flex items-center gap-1.5 group relative">
       <span className="text-gray-700 font-medium text-sm">{title}</span>
-      <div className="w-5 h-5 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center cursor-help transition-colors duration-200">
+      <div className="w-4 h-4 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center cursor-help transition-colors duration-200 relative z-[1000]">
         <HelpCircle
-          size={12}
+          size={10}
           className="text-gray-500 hover:text-gray-700 transition-colors duration-200"
         />
-      </div>
-      <div className="absolute left-1/2 transform -translate-x-1/2 top-8 w-72 bg-gray-900/95 backdrop-blur-sm text-white text-xs rounded-xl p-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-[9999] shadow-xl border border-gray-700/50">
-        <div className="font-medium text-gray-100 mb-1">{title}</div>
-        <div className="text-gray-300 leading-relaxed">{info}</div>
-        <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-gray-900/95 rotate-45 border-l border-t border-gray-700/50"></div>
+        <div className="absolute left-1/2 transform -translate-x-1/2 top-6 w-72 bg-gray-900/95 backdrop-blur-sm text-white text-xs rounded-xl p-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-[99999] shadow-2xl border border-gray-700/50 pointer-events-none">
+          <div className="font-medium text-gray-100 mb-1">{title}</div>
+          <div className="text-gray-300 leading-relaxed">{info}</div>
+          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-gray-900/95 rotate-45 border-l border-t border-gray-700/50"></div>
+        </div>
       </div>
     </div>
   );
