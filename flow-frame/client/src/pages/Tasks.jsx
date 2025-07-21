@@ -66,8 +66,14 @@ const Tasks = () => {
   const [showAssignmentModal, setShowAssignmentModal] = useState(false);
   const [autoAssignAllLoading, setAutoAssignAllLoading] = useState(false);
   const [autoAssignTaskLoading, setAutoAssignTaskLoading] = useState({});
+  const [taskAssignmentDetails, setTaskAssignmentDetails] = useState({});
 
   const { toast } = useToast();
+
+  const handleShowAssignmentDetails = (assignmentDetails) => {
+    setAssignmentResult(assignmentDetails);
+    setShowAssignmentModal(true);
+  };
 
   const toggleFeatureExpansion = (featureId) => {
     const updated = new Set(expandedFeatures);
@@ -94,8 +100,8 @@ const Tasks = () => {
   const autoAssignTask = async (taskId) => {
     try {
       // Set loading state for this specific task
-      setAutoAssignTaskLoading(prev => ({ ...prev, [taskId]: true }));
-      
+      setAutoAssignTaskLoading((prev) => ({ ...prev, [taskId]: true }));
+
       const task = tasks[taskId];
       if (!task) {
         toast({
@@ -105,8 +111,6 @@ const Tasks = () => {
         });
         return;
       }
-
-      
 
       // Show loading toast
       const loadingToast = toast({
@@ -128,8 +132,6 @@ const Tasks = () => {
         },
       };
 
-
-
       // Call the ML assignment API with task data for AI-generated tasks
       const response = await axios.post(
         `/api/tasks/${taskId}/assign`,
@@ -149,13 +151,21 @@ const Tasks = () => {
           })
         );
 
-        // Show detailed assignment result modal
-        setAssignmentResult({
+        // Store assignment details for the info icon
+        const assignmentDetails = {
           task: task,
           assignment: assignment,
           alternatives: response.data.alternatives || [],
-          reasoning: response.data.assignment_reasoning,
-        });
+          reasoning: response.data.assignment?.reasoning,
+        };
+
+        setTaskAssignmentDetails((prev) => ({
+          ...prev,
+          [taskId]: assignmentDetails,
+        }));
+
+        // Show detailed assignment result modal
+        setAssignmentResult(assignmentDetails);
         setShowAssignmentModal(true);
 
         // Also show success toast
@@ -183,7 +193,7 @@ const Tasks = () => {
       });
     } finally {
       // Clear loading state for this task
-      setAutoAssignTaskLoading(prev => ({ ...prev, [taskId]: false }));
+      setAutoAssignTaskLoading((prev) => ({ ...prev, [taskId]: false }));
     }
   };
 
@@ -191,7 +201,7 @@ const Tasks = () => {
     try {
       // Set loading state for auto assign all
       setAutoAssignAllLoading(true);
-      
+
       // Find all unassigned tasks
       const unassignedTasks = Object.values(tasks).filter(
         (task) => !task.assignee
@@ -411,6 +421,8 @@ const Tasks = () => {
               getPriorityColor={getPriorityColor}
               autoAssignAllLoading={autoAssignAllLoading}
               autoAssignTaskLoading={autoAssignTaskLoading}
+              taskAssignmentDetails={taskAssignmentDetails}
+              onShowAssignmentDetails={handleShowAssignmentDetails}
             />
 
             {isModalOpen && ModalComponent && (
