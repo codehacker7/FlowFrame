@@ -7,6 +7,7 @@ const Feature = require("../models/Feature");
 const Sprint = require("../models/Sprint");
 const { Project } = require("../models/Project");
 const { requireAuth } = require("../utils/auth");
+const { sanitizeBody } = require("../utils/sanitization");
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -38,6 +39,7 @@ const router = express.Router();
 
 router.post(
   "/",
+  sanitizeBody(["title", "description"]),
   asyncHandler(async (req, res) => {
     const {
       title,
@@ -96,6 +98,7 @@ router.post(
 
 router.put(
   "/:taskId",
+  sanitizeBody(["title", "description"]),
   asyncHandler(async (req, res) => {
     const { taskId } = req.params;
 
@@ -629,6 +632,7 @@ router.delete(
 router.post(
   "/:taskId/comments",
   requireAuth,
+  sanitizeBody(["text"]),
   asyncHandler(async (req, res) => {
     const { taskId } = req.params;
     const { text } = req.body;
