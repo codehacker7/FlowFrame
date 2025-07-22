@@ -94,7 +94,7 @@ We tested all major input points in the app using common XSS payloads. No succes
 | Task Description (Edit) | " onload=alert('EDIT2')         | Displayed as part of text input; not executed		 |  No        |
 | Comments/Notes      | <svg onload=alert('COMMENT')>      | Shown as text; special characters escaped/sanitized			|  No        |
 
-# 🔐 Task Details Page – Input Sanitization & Security Report
+#  Task Details Page – Input Sanitization & Security Report
 
 ## Summary
 
@@ -110,7 +110,7 @@ The following user input fields are sanitized:
 - **Comment Text** – Textarea input (comment creation)
 - **Task Creation** – Title and description fields
 
-## ⚙️ Implementation Details
+## Implementation Details
 Sanitization is enforced in the backend via middleware applied to task-related routes:
 
 **Sanitized Endpoints** (`server/src/routes/tasks.js`):
@@ -141,9 +141,9 @@ XSS Payloads Tested
 
 All input fields passed security testing:
 
-- **Task Title**: ✅ **PASSED** – Script content completely removed  
-- **Task Description**: ✅ **PASSED** – XSS content completely removed  
-- **Comment Text**: ✅ **PASSED** – Script content completely removed  
+- **Task Title**: **PASSED** – Script content completely removed  
+- **Task Description**: **PASSED** – XSS content completely removed  
+- **Comment Text**: **PASSED** – Script content completely removed  
 
 ---
 
@@ -155,7 +155,7 @@ All input fields passed security testing:
 
 ---
 
-## 🔒 Security Status
+##  Security Status
 
 **All input sanitization tests passed successfully.**
 
