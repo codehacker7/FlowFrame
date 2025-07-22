@@ -1,14 +1,14 @@
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { Clock, Edit3, UserPlus } from 'lucide-react';
-import { Checkbox } from '@/components/ui/checkbox';
-import { useDispatch, useSelector } from 'react-redux';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { Clock, Edit3, UserPlus, Info } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useDispatch, useSelector } from "react-redux";
 import EditTaskModal, {
   ModalMode,
   ModalType,
-} from '@/components/TaskDropdown/EditTaskModal.jsx';
-import { deleteTaskById, updateTaskById } from '@/redux/slices/aiEpicSlice.js';
-import { toast } from '@/hooks/use-toast.jsx';
+} from "@/components/TaskDropdown/EditTaskModal.jsx";
+import { deleteTaskById, updateTaskById } from "@/redux/slices/aiEpicSlice.js";
+import { toast } from "@/hooks/use-toast.jsx";
 
 const TaskCard = ({
   taskId,
@@ -18,13 +18,15 @@ const TaskCard = ({
   getTicketNumber,
   openModal,
   autoAssignTaskLoading,
+  taskAssignmentDetails,
+  onShowAssignmentDetails,
 }) => {
-  const task = useSelector(state => state.aiEpic.data.tasks[taskId]);
-  const users = useSelector(state => state.users.data);
+  const task = useSelector((state) => state.aiEpic.data.tasks[taskId]);
+  const users = useSelector((state) => state.users.data);
   const dispatch = useDispatch();
-  
-  const assignee = users.find(user => user._id === task.assignee);
-  const onTaskEdit = task => {
+
+  const assignee = users.find((user) => user._id === task.assignee);
+  const onTaskEdit = (task) => {
     openModal(EditTaskModal, {
       item: task,
       type: ModalType.TASK,
@@ -32,22 +34,22 @@ const TaskCard = ({
       onSave: (updateItemId, updatedItem) => {
         dispatch(updateTaskById({ id: updateItemId, updates: updatedItem }));
         toast({
-          title: 'Task updated',
+          title: "Task updated",
           description: `Task "${updatedItem.title}" has been updated successfully.`,
         });
       },
-      onDelete: itemId => {
+      onDelete: (itemId) => {
         dispatch(deleteTaskById(itemId));
         toast({
-          title: 'Task deleted',
+          title: "Task deleted",
           description: `Task has been deleted.`,
-          variant: 'destructive',
+          variant: "destructive",
         });
       },
       selectedProject: {
-        id: 'project-1',
-        name: 'Current Project',
-        color: 'bg-blue-500',
+        id: "project-1",
+        name: "Current Project",
+        color: "bg-blue-500",
       },
     });
   };
@@ -56,15 +58,17 @@ const TaskCard = ({
     <div
       className="p-4 rounded-lg border border-border/50 hover:shadow-sm transition-all duration-200"
       style={{
-        backgroundColor: 'var(--color-background)',
-        borderColor: 'var(--color-border)',
+        backgroundColor: "var(--color-background)",
+        borderColor: "var(--color-border)",
       }}
     >
       <div className="flex items-start gap-3">
         <div className="mt-0.5">
           <Checkbox
             checked={selectedApprovals.tasks.has(task.id)}
-            onCheckedChange={checked => onApprovalChange(task.id, checked, 'task')}
+            onCheckedChange={(checked) =>
+              onApprovalChange(task.id, checked, "task")
+            }
           />
         </div>
 
@@ -74,7 +78,7 @@ const TaskCard = ({
               <div className="flex items-center gap-3 mb-2">
                 <h5
                   className="font-medium"
-                  style={{ color: 'var(--color-text)' }}
+                  style={{ color: "var(--color-text)" }}
                 >
                   {task.title}
                 </h5>
@@ -87,7 +91,7 @@ const TaskCard = ({
               {task.description && (
                 <p
                   className="text-sm mb-2 leading-relaxed"
-                  style={{ color: 'var(--color-textSecondary)' }}
+                  style={{ color: "var(--color-textSecondary)" }}
                 >
                   {task.description}
                 </p>
@@ -95,26 +99,46 @@ const TaskCard = ({
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="flex items-center gap-1">
                   <Clock size={12} />
-                  <span style={{ color: 'var(--color-text)' }}>
+                  <span style={{ color: "var(--color-text)" }}>
                     {task.estimatedHours}h
                   </span>
                 </span>
                 {assignee && (
-                  <span
-                    className="font-medium"
-                    style={{ color: 'var(--color-primary)' }}
-                  >
-                    {assignee.name || assignee.email}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span
+                      className="font-medium"
+                      style={{ color: "var(--color-primary)" }}
+                    >
+                      {assignee.name || assignee.email}
+                    </span>
+                    {taskAssignmentDetails && taskAssignmentDetails[taskId] && (
+                      <button
+                        onClick={() =>
+                          onShowAssignmentDetails(taskAssignmentDetails[taskId])
+                        }
+                        className="p-0.5 hover:bg-primary/10 rounded transition-colors group relative"
+                        title="Click to see assignment details"
+                      >
+                        <Info
+                          size={12}
+                          style={{ color: "var(--color-primary)" }}
+                        />
+                        <div className="absolute left-0 top-6 w-48 bg-gray-800 text-white text-xs rounded-lg p-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                          Click to see details about the auto assignment for
+                          this task
+                        </div>
+                      </button>
+                    )}
+                  </div>
                 )}
                 <span
                   className={cn(
-                    'px-2 py-1 rounded-full text-xs font-medium',
-                    task.priority === 'high'
-                      ? 'bg-red-100 text-red-800'
-                      : task.priority === 'medium'
-                        ? 'bg-yellow-100 text-yellow-800'
-                        : 'bg-green-100 text-green-800'
+                    "px-2 py-1 rounded-full text-xs font-medium",
+                    task.priority === "high"
+                      ? "bg-red-100 text-red-800"
+                      : task.priority === "medium"
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-green-100 text-green-800"
                   )}
                 >
                   {task.priority?.toUpperCase()}
@@ -128,7 +152,7 @@ const TaskCard = ({
                 className="p-1.5 hover:bg-primary/10 rounded transition-colors"
                 title="Edit task"
               >
-                <Edit3 size={14} style={{ color: 'var(--color-primary)' }} />
+                <Edit3 size={14} style={{ color: "var(--color-primary)" }} />
               </button>
 
               {!assignee && (
@@ -143,7 +167,7 @@ const TaskCard = ({
                   ) : (
                     <UserPlus
                       size={14}
-                      style={{ color: 'var(--color-primary)' }}
+                      style={{ color: "var(--color-primary)" }}
                     />
                   )}
                 </button>

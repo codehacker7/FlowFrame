@@ -63,6 +63,8 @@ class MLService {
         userId: pythonResponse.assigned_to.member_id,
         userName: pythonResponse.assigned_to.name,
         userEmail: pythonResponse.assigned_to.email,
+        userRole: pythonResponse.assigned_to.role || 'developer',
+        userSkills: pythonResponse.assigned_to.skills || [],
         confidence: pythonResponse.assigned_to.confidence_score,
         reasoning: pythonResponse.assignment_reasoning,
       },
@@ -144,6 +146,8 @@ class MLService {
         userId: assigned._id.toString(),
         userName: assigned.name,
         userEmail: assigned.email,
+        userRole: assigned.roles?.[0] || 'developer',
+        userSkills: assigned.skills || [],
         confidence: 0.5, // Lower confidence for fallback
         reasoning: {
           method: 'fallback',

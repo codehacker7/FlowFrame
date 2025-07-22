@@ -7,6 +7,292 @@ const together = new Together({
   apiKey: "b1790793d629e6209ee825e097d867b891ece86eb5d9ada3c6ba65352333ebee"
 });
 
+// RAG service configuration
+const RAG_SERVICE_URL = process.env.RAG_SERVICE_URL || "http://localhost:8002";
+const RAG_TIMEOUT_MS = parseInt(process.env.RAG_TIMEOUT_MS) || 30000; // 30 seconds
+const RAG_RETRY_ATTEMPTS = parseInt(process.env.RAG_RETRY_ATTEMPTS) || 2;
+const RAG_MAX_CONTEXT_LENGTH = parseInt(process.env.RAG_MAX_CONTEXT_LENGTH) || 3000;
+
+/**
+ * Enhanced fetch with timeout and retry logic
+ */
+async function fetchWithRetry(url, options, retries = RAG_RETRY_ATTEMPTS) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), RAG_TIMEOUT_MS);
+      
+      const response = await fetch(url, {
+        ...options,
+        signal: controller.signal
+      });
+      
+      clearTimeout(timeoutId);
+      return response;
+    } catch (error) {
+      console.warn(`RAG service attempt ${attempt}/${retries} failed:`, error.message);
+      
+      if (attempt === retries) {
+        throw error;
+      }
+      
+      // Wait before retry (exponential backoff)
+      await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+    }
+  }
+}
+
+/**
+ * Upload documents to RAG service for semantic processing
+ */
+async function uploadDocumentsToRAG(attachments) {
+  if (!attachments || attachments.length === 0) {
+    console.log('No attachments provided for RAG processing');
+    return [];
+  }
+
+  console.log(`Starting RAG upload for ${attachments.length} documents...`);
+  const uploadResults = [];
+
+  for (const attachment of attachments) {
+    try {
+      // Validate attachment
+      if (!attachment.name) {
+        console.warn('Attachment missing name, skipping');
+        uploadResults.push({
+          filename: 'unknown',
+          success: false,
+          error: 'Missing filename'
+        });
+        continue;
+      }
+
+      // For Node.js environment, we'll create a simple multipart form data
+      let fileContent;
+      let contentType = 'text/plain';
+      
+      if (attachment.content) {
+        // If content is base64, decode it
+        if (attachment.content.startsWith('data:')) {
+          const [headerPart, base64Data] = attachment.content.split(',');
+          if (!base64Data) {
+            throw new Error('Invalid base64 data format');
+          }
+          
+          const mimeMatch = headerPart.match(/data:([^;]+)/);
+          if (mimeMatch) {
+            contentType = mimeMatch[1];
+          }
+          fileContent = Buffer.from(base64Data, 'base64');
+        } else {
+          // Assume it's text content
+          fileContent = Buffer.from(attachment.content, 'utf-8');
+          contentType = attachment.type || 'text/plain';
+        }
+        
+        // Validate file size (max 50MB as per RAG service config)
+        const maxSizeBytes = 50 * 1024 * 1024;
+        if (fileContent.length > maxSizeBytes) {
+          throw new Error(`File size ${fileContent.length} exceeds maximum allowed size of ${maxSizeBytes} bytes`);
+        }
+      } else {
+        console.warn(`Attachment ${attachment.name} has no content, skipping upload to RAG`);
+        uploadResults.push({
+          filename: attachment.name,
+          success: false,
+          error: 'No content provided'
+        });
+        continue;
+      }
+
+      // Create boundary for multipart form data
+      const boundary = `----formdata-node-${Date.now()}-${Math.random().toString(36).substr(2)}`;
+      
+      // Build multipart form data manually
+      const formParts = [];
+      
+      // Add file part
+      formParts.push(`--${boundary}\r\n`);
+      formParts.push(`Content-Disposition: form-data; name="file"; filename="${attachment.name}"\r\n`);
+      formParts.push(`Content-Type: ${contentType}\r\n\r\n`);
+      formParts.push(fileContent);
+      formParts.push('\r\n');
+      
+      // Add collection_type part
+      formParts.push(`--${boundary}\r\n`);
+      formParts.push('Content-Disposition: form-data; name="collection_type"\r\n\r\n');
+      formParts.push('documents\r\n');
+      
+      // Add description part
+      formParts.push(`--${boundary}\r\n`);
+      formParts.push('Content-Disposition: form-data; name="description"\r\n\r\n');
+      formParts.push(`Document uploaded for epic generation: ${attachment.name}\r\n`);
+      
+      // Close boundary
+      formParts.push(`--${boundary}--\r\n`);
+      
+      // Combine all parts
+      const formData = Buffer.concat(
+        formParts.map(part => Buffer.isBuffer(part) ? part : Buffer.from(part, 'utf8'))
+      );
+
+      console.log(`Uploading ${attachment.name} (${fileContent.length} bytes) to RAG service...`);
+      
+      const uploadResponse = await fetchWithRetry(`${RAG_SERVICE_URL}/documents/upload`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': `multipart/form-data; boundary=${boundary}`,
+          'Content-Length': formData.length
+        },
+        body: formData
+      });
+
+      if (uploadResponse.ok) {
+        const result = await uploadResponse.json();
+        uploadResults.push({
+          filename: attachment.name,
+          document_id: result.document_id,
+          chunks_stored: result.chunks_stored,
+          success: true
+        });
+        console.log(`Successfully uploaded ${attachment.name} to RAG service (${result.chunks_stored} chunks)`);
+      } else {
+        const errorData = await uploadResponse.text();
+        const errorMessage = `HTTP ${uploadResponse.status}: ${errorData}`;
+        console.error(`Failed to upload ${attachment.name} to RAG service:`, errorMessage);
+        uploadResults.push({
+          filename: attachment.name,
+          success: false,
+          error: errorMessage
+        });
+      }
+    } catch (error) {
+      const errorMessage = error.name === 'AbortError' ? 'Request timeout' : error.message;
+      console.error(`Error uploading ${attachment.name} to RAG service:`, errorMessage);
+      uploadResults.push({
+        filename: attachment.name,
+        success: false,
+        error: errorMessage
+      });
+    }
+  }
+
+  const successCount = uploadResults.filter(r => r.success).length;
+  console.log(`RAG upload completed: ${successCount}/${attachments.length} documents successful`);
+  
+  return uploadResults;
+}
+
+/**
+ * Get relevant context from RAG service using semantic search
+ */
+async function getRAGContext(query, maxContextLength = RAG_MAX_CONTEXT_LENGTH) {
+  try {
+    console.log(`Retrieving RAG context for query (${query.length} chars)...`);
+    
+    const contextResponse = await fetchWithRetry(`${RAG_SERVICE_URL}/search/context`, {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json' 
+      },
+      body: JSON.stringify({
+        query: query,
+        max_context_length: maxContextLength,
+        collection_types: ['documents'] // Focus on uploaded documents
+      })
+    });
+
+    if (contextResponse.ok) {
+      const contextData = await contextResponse.json();
+      
+      if (!contextData.context || contextData.context.trim().length === 0) {
+        console.warn('RAG service returned empty context');
+        return {
+          success: false,
+          error: 'Empty context returned'
+        };
+      }
+      
+      console.log(`Retrieved RAG context: ${contextData.context_length} chars from ${contextData.sources_used} sources`);
+      return {
+        success: true,
+        context: contextData.context,
+        contextLength: contextData.context_length,
+        sourcesUsed: contextData.sources_used,
+        totalResults: contextData.total_results
+      };
+    } else {
+      const errorText = await contextResponse.text();
+      const errorMessage = `HTTP ${contextResponse.status}: ${errorText}`;
+      console.error('Failed to retrieve context from RAG service:', errorMessage);
+      return {
+        success: false,
+        error: errorMessage
+      };
+    }
+  } catch (error) {
+    const errorMessage = error.name === 'AbortError' ? 'Request timeout' : error.message;
+    console.error('Error retrieving context from RAG service:', errorMessage);
+    return {
+      success: false,
+      error: errorMessage
+    };
+  }
+}
+
+/**
+ * Check if RAG service is available
+ */
+async function checkRAGServiceHealth() {
+  try {
+    console.log('Checking RAG service health...');
+    
+    const healthResponse = await fetchWithRetry(`${RAG_SERVICE_URL}/health`, {
+      method: 'GET'
+    }, 1); // Only 1 attempt for health check
+    
+    if (healthResponse.ok) {
+      const healthData = await healthResponse.json();
+      console.log(`RAG service healthy: ${healthData.service} v${healthData.version}`);
+      return true;
+    } else {
+      console.warn(`RAG service health check failed: HTTP ${healthResponse.status}`);
+      return false;
+    }
+  } catch (error) {
+    const errorMessage = error.name === 'AbortError' ? 'Health check timeout' : error.message;
+    console.warn('RAG service health check failed:', errorMessage);
+    return false;
+  }
+}
+
+/**
+ * Create fallback document context using original concatenation method
+ */
+function createFallbackDocumentContext(attachments) {
+  if (!attachments || attachments.length === 0) {
+    return '';
+  }
+  
+  console.log('Creating fallback document context using direct concatenation');
+  
+  return attachments
+    .filter(attachment => attachment.content) // Only include attachments with content
+    .map((attachment, index) => {
+      // Truncate very long content to prevent prompt overflow
+      const maxContentLength = 10000; // Reasonable limit for fallback
+      let content = attachment.content;
+      
+      if (content.length > maxContentLength) {
+        content = content.substring(0, maxContentLength) + '\n... [content truncated] ...';
+        console.warn(`Truncated content for ${attachment.name} (original: ${attachment.content.length} chars)`);
+      }
+      
+      return `\n\nDocument ${index + 1}: ${attachment.name}\nContent: ${content}`;
+    })
+    .join('');
+}
+
 async function getEmbedding(text) {
   const EMBED_SERVER_URL = process.env.EMBED_SERVER_URL || "http://127.0.0.1:5005/embed";
   const res = await fetch(EMBED_SERVER_URL, {
@@ -40,6 +326,55 @@ function preprocessPrompt(prompt) {
 
 async function generateSprintStructure(userPrompt, attachments = []) {
   const cleanedPrompt = preprocessPrompt(userPrompt);
+  let documentContext = '';
+  let contextSourceInfo = '';
+
+  // Check if RAG service is available and we have attachments
+  const ragAvailable = await checkRAGServiceHealth();
+  
+  if (ragAvailable && attachments && attachments.length > 0) {
+    console.log('RAG service available, processing documents with semantic search...');
+    
+    try {
+      // Upload documents to RAG service
+      const uploadResults = await uploadDocumentsToRAG(attachments);
+      const successfulUploads = uploadResults.filter(r => r.success);
+      
+      if (successfulUploads.length > 0) {
+        console.log(`Successfully uploaded ${successfulUploads.length}/${attachments.length} documents to RAG service`);
+        
+        // Get relevant context using semantic search
+        const ragContext = await getRAGContext(cleanedPrompt, 3000); // Leave room for other prompt content
+        
+        if (ragContext.success && ragContext.context) {
+          documentContext = ragContext.context;
+          contextSourceInfo = `\n\nThis epic incorporates relevant information from ${ragContext.sourcesUsed} document sources (${ragContext.contextLength} characters of context).`;
+          console.log('Using RAG-generated context for LLM prompt');
+        } else {
+          console.warn('RAG context retrieval failed, falling back to direct document concatenation');
+          // Fallback to original method
+          documentContext = createFallbackDocumentContext(attachments);
+        }
+      } else {
+        console.warn('No documents successfully uploaded to RAG service, falling back to direct concatenation');
+        // Fallback to original method
+        documentContext = createFallbackDocumentContext(attachments);
+      }
+    } catch (error) {
+      console.error('Error in RAG processing, falling back to direct document concatenation:', error.message);
+      // Fallback to original method
+      documentContext = createFallbackDocumentContext(attachments);
+    }
+  } else {
+    if (!ragAvailable) {
+      console.log('RAG service not available, using direct document concatenation');
+    }
+    
+    // Use original method for direct document concatenation
+    if (attachments && attachments.length > 0) {
+      documentContext = createFallbackDocumentContext(attachments);
+    }
+  }
 
   // Build the message content
   let messageContent = `You're a senior software engineer planning sprint tasks for an epic.
@@ -100,13 +435,14 @@ Task Guidelines:
 
 Do NOT add any extra text. Just the raw JSON array.`;
 
-  // Add attachments context to the message
-  if (attachments && attachments.length > 0) {
-    attachments.forEach((attachment, index) => {
-      if (attachment.content) {
-        messageContent += `\n\nDocument ${index + 1}: ${attachment.name}\nContent: ${attachment.content}`;
-      }
-    });
+  // Add document context to the message
+  if (documentContext) {
+    messageContent += documentContext;
+  }
+
+  // Add context source information if using RAG
+  if (contextSourceInfo) {
+    messageContent += contextSourceInfo;
   }
 
   const messages = [
