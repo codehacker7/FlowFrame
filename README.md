@@ -123,7 +123,7 @@ Sanitization is enforced in the backend via middleware applied to task-related r
 → This configuration strips **all HTML tags** and **embedded script content**.
 XSS Payloads Tested
 
-## 🧪 Testing Results
+##  Testing Results
 
 **XSS Payloads Tested**:
 
@@ -147,8 +147,7 @@ All input fields passed security testing:
 
 ---
 
-## 🗃️ Database Verification
-
+##  Database Verification
 - No HTML tags stored in the database  
 - Only sanitized text content persisted  
 - No script execution when displaying content  
