@@ -32,7 +32,6 @@ const AnalyticsDashboard = () => {
     if (storedUser) {
       const user = JSON.parse(storedUser);
       setCurrentUser(user);
-      
       const isProjectManager = user.roles && user.roles.includes('project_manager');
       setUserRole(isProjectManager ? 'project_manager' : 'developer');
     }
@@ -70,7 +69,7 @@ const AnalyticsDashboard = () => {
 
 
   const getUserTasks = (userId) => {
-    return tasks.filter(task => task.assignee === userId);
+    return tasks.filter(task => task.assignee?._id === userId);
   };
 
   const getCompletedTasks = (taskList) => {

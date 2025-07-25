@@ -49,10 +49,11 @@ const TaskCardBoard = ({
 
   const getTaskId = () => {
     const taskId = task.id || task._id;
+    console.log(taskId);
     if (!taskId) return "N/A";
     return typeof taskId === "string"
-      ? taskId.slice(0, 8)
-      : taskId.toString().slice(0, 8);
+      ? taskId.slice(-8)
+      : taskId.toString().slice(-8);
   };
 
   return (
