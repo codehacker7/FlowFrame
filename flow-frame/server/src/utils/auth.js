@@ -36,4 +36,11 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { sign, requireAuth, requireRole };
+function requireEditPermission(req, res, next) {
+  if (!req.user) return res.status(401).json({ error: 'Login required' });
+  const canEdit = req.user.roles.some(role => ['developer', 'project_manager'].includes(role));
+  if (!canEdit) return res.status(403).json({ error: 'Edit permission required. Only developers and project managers can modify tasks.' });
+  next();
+}
+
+module.exports = { sign, requireAuth, requireRole, requireEditPermission };

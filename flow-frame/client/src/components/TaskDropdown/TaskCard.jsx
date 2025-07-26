@@ -9,13 +9,13 @@ import EditTaskModal, {
 } from "@/components/TaskDropdown/EditTaskModal.jsx";
 import { deleteTaskById, updateTaskById } from "@/redux/slices/aiEpicSlice.js";
 import { toast } from "@/hooks/use-toast.jsx";
+import { canCurrentUserEdit } from "../../utils/permissions";
 
 const TaskCard = ({
   taskId,
   selectedApprovals,
   onApprovalChange,
   onAutoAssignTask,
-  getTicketNumber,
   openModal,
   autoAssignTaskLoading,
   taskAssignmentDetails,
@@ -147,15 +147,17 @@ const TaskCard = ({
             </div>
 
             <div className="flex items-center gap-1">
-              <button
-                onClick={() => onTaskEdit(task)}
-                className="p-1.5 hover:bg-primary/10 rounded transition-colors"
-                title="Edit task"
-              >
-                <Edit3 size={14} style={{ color: "var(--color-primary)" }} />
-              </button>
+              {canCurrentUserEdit() && (
+                <button
+                  onClick={() => onTaskEdit(task)}
+                  className="p-1.5 hover:bg-primary/10 rounded transition-colors"
+                  title="Edit task"
+                >
+                  <Edit3 size={14} style={{ color: "var(--color-primary)" }} />
+                </button>
+              )}
 
-              {!assignee && (
+              {!assignee && canCurrentUserEdit() && (
                 <button
                   onClick={() => onAutoAssignTask(task.id)}
                   disabled={autoAssignTaskLoading[task.id]}

@@ -6,7 +6,7 @@ const Task = require("../models/Task");
 const Feature = require("../models/Feature");
 const Sprint = require("../models/Sprint");
 const { Project } = require("../models/Project");
-const { requireAuth } = require("../utils/auth");
+const { requireAuth, requireEditPermission } = require("../utils/auth");
 const { sanitizeBody } = require("../utils/sanitization");
 
 const upload = multer({
@@ -39,6 +39,8 @@ const router = express.Router();
 
 router.post(
   "/",
+  requireAuth,
+  requireEditPermission,
   sanitizeBody(["title", "description"]),
   asyncHandler(async (req, res) => {
     const {
@@ -98,6 +100,8 @@ router.post(
 
 router.put(
   "/:taskId",
+  requireAuth,
+  requireEditPermission,
   sanitizeBody(["title", "description"]),
   asyncHandler(async (req, res) => {
     const { taskId } = req.params;
@@ -181,6 +185,8 @@ router.put(
 
 router.delete(
   "/:taskId",
+  requireAuth,
+  requireEditPermission,
   asyncHandler(async (req, res) => {
     const { taskId } = req.params;
 
@@ -210,6 +216,8 @@ router.delete(
 
 router.patch(
   "/:taskId/status",
+  requireAuth,
+  requireEditPermission,
   asyncHandler(async (req, res) => {
     const { taskId } = req.params;
     const { status } = req.body;
@@ -515,6 +523,8 @@ router.get(
 
 router.post(
   "/:taskId/attachments",
+  requireAuth,
+  requireEditPermission,
   upload.array('files', 10),
   asyncHandler(async (req, res) => {
     const { taskId } = req.params;
@@ -608,6 +618,8 @@ router.get(
 
 router.delete(
   "/:taskId/attachments/:attachmentId",
+  requireAuth,
+  requireEditPermission,
   asyncHandler(async (req, res) => {
     const { taskId, attachmentId } = req.params;
 
@@ -632,6 +644,7 @@ router.delete(
 router.post(
   "/:taskId/comments",
   requireAuth,
+  requireEditPermission,
   sanitizeBody(["text"]),
   asyncHandler(async (req, res) => {
     const { taskId } = req.params;
@@ -692,6 +705,7 @@ router.get(
 router.delete(
   "/:taskId/comments/:commentId",
   requireAuth,
+  requireEditPermission,
   asyncHandler(async (req, res) => {
     const { taskId, commentId } = req.params;
 

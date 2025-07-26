@@ -14,6 +14,7 @@ import {
   Award,
   CalendarDays,
 } from 'lucide-react';
+import { canCurrentUserEdit } from '../utils/permissions';
 
 const AnalyticsDashboard = () => {
   const dispatch = useDispatch();
@@ -33,7 +34,8 @@ const AnalyticsDashboard = () => {
       const user = JSON.parse(storedUser);
       setCurrentUser(user);
       const isProjectManager = user.roles && user.roles.includes('project_manager');
-      setUserRole(isProjectManager ? 'project_manager' : 'developer');
+      const canEdit = user.roles && user.roles.some(role => ['developer', 'project_manager'].includes(role));
+      setUserRole(isProjectManager ? 'project_manager' : canEdit ? 'developer' : 'viewer');
     }
   }, [dispatch]);
 
@@ -722,13 +724,15 @@ const AnalyticsDashboard = () => {
                 <option value="quarter">This Quarter</option>
               </select>
               <div className="px-4 py-2 bg-blue-100 text-blue-800 rounded-lg text-sm font-medium">
-                {userRole === 'project_manager' ? 'Project Manager' : 'Developer'}
+                {userRole === 'project_manager' ? 'Project Manager' : 
+                 canCurrentUserEdit() ? 'Developer' : 'Viewer'}
               </div>
             </div>
           </div>
         </div>
 
-        {userRole === 'project_manager' ? <ProjectManagerDashboard /> : <DeveloperDashboard />}
+        {userRole === 'project_manager' ? <ProjectManagerDashboard /> : 
+         userRole === 'developer' ? <DeveloperDashboard /> : <DeveloperDashboard />}
       </div>
     </div>
   );

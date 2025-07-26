@@ -7,6 +7,7 @@ import {
   updateTaskStatus,
 } from "@/redux/slices/projectSlice.js";
 import { fetchUsers } from "@/redux/slices/userSlice.js";
+import { canCurrentUserEdit } from "../../utils/permissions";
 
 const KanbanBoard = () => {
   const dispatch = useDispatch();
@@ -120,6 +121,9 @@ const KanbanBoard = () => {
 
   const handleDrop = async (e, status) => {
     e.preventDefault();
+    if (!canCurrentUserEdit()) {
+      return; // Prevent drag and drop for non-editors
+    }
     if (draggedTask) {
       setUpdatingTaskId(draggedTask._id);
       try {
@@ -352,6 +356,9 @@ const KanbanBoard = () => {
   };
 
   const handleDragStart = (task) => {
+    if (!canCurrentUserEdit()) {
+      return; // Prevent drag start for non-editors
+    }
     setDraggedTask(task);
   };
 
