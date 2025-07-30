@@ -418,6 +418,7 @@ Guidelines:
 - Tasks should be concrete and actionable
 - Estimated hours should be realistic (1-8 hours per task)
 - A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
+- Do not include Sprint number in the sprintTitle 
 
 Task Guidelines:
 - Assume the project is already set up with all necessary frameworks, libraries, and project structure

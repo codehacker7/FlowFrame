@@ -36,6 +36,7 @@ router.post(
       const createdSprints = {};
       for (let i = 0; i < sprints.length; i++) {
         const sprint = sprints[i];
+        const sprintCount = project?.sprintIds?.length + i + 1 || i + 1;
         const sprintId = `sprint-${i + 1}`;
 
         if (!sprint.title?.trim()) {
@@ -43,7 +44,7 @@ router.post(
         }
 
         const newSprint = new Sprint({
-          title: sprint.title.trim(),
+          title: `Sprint ${sprintCount}: ${sprint.title.trim()}`,
           description: sprint.description || "",
           startDate: sprint.startDate || new Date(),
           endDate:
@@ -200,15 +201,17 @@ router.post(
 
       // Convert to plain object and include virtual fields
       const projectWithVirtuals = populatedProject.toObject({ virtuals: true });
-      
+
       // Ensure taskIds (populated tasks) also include virtual fields
       if (projectWithVirtuals.taskIds) {
-        projectWithVirtuals.taskIds = projectWithVirtuals.taskIds.map(task => {
-          if (task && typeof task.toObject === 'function') {
-            return task.toObject({ virtuals: true });
+        projectWithVirtuals.taskIds = projectWithVirtuals.taskIds.map(
+          (task) => {
+            if (task && typeof task.toObject === "function") {
+              return task.toObject({ virtuals: true });
+            }
+            return task;
           }
-          return task;
-        });
+        );
       }
 
       res.status(201).json(projectWithVirtuals);
@@ -245,20 +248,20 @@ router.get(
     if (!project) {
       return res.status(404).json({ message: "Project not found" });
     }
-    
+
     // Convert to plain object and include virtual fields
     const projectWithVirtuals = project.toObject({ virtuals: true });
-    
+
     // Ensure taskIds (populated tasks) also include virtual fields
     if (projectWithVirtuals.taskIds) {
-      projectWithVirtuals.taskIds = projectWithVirtuals.taskIds.map(task => {
-        if (task && typeof task.toObject === 'function') {
+      projectWithVirtuals.taskIds = projectWithVirtuals.taskIds.map((task) => {
+        if (task && typeof task.toObject === "function") {
           return task.toObject({ virtuals: true });
         }
         return task;
       });
     }
-    
+
     res.status(200).json(projectWithVirtuals);
   })
 );
