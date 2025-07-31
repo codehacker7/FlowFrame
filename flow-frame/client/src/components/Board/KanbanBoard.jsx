@@ -8,6 +8,7 @@ import {
 } from "@/redux/slices/projectSlice.js";
 import { fetchUsers } from "@/redux/slices/userSlice.js";
 import { canCurrentUserEdit } from "../../utils/permissions";
+import { interactionService } from "../../services/interactionService";
 
 const KanbanBoard = () => {
   const dispatch = useDispatch();
@@ -128,6 +129,15 @@ const KanbanBoard = () => {
       setUpdatingTaskId(draggedTask._id);
       try {
         await dispatch(updateTaskStatus({ id: draggedTask._id, status })).unwrap();
+        
+        try {
+          await interactionService.recordInteraction(draggedTask._id, 'status_changed', {
+            changeType: 'drag_drop'
+          }, draggedTask.status, status);
+        } catch (error) {
+          console.error('Failed to record status change interaction:', error);
+        }
+        
         // Show success feedback
       } catch (error) {
         console.error('Failed to update task status:', error);

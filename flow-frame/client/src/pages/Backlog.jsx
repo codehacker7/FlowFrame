@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchProjectData, updateTaskStatus } from '../redux/slices/projectSlice';
 import { fetchUsers } from '../redux/slices/userSlice';
 import { canCurrentUserEdit } from '../utils/permissions';
+import { interactionService } from '../services/interactionService';
 
 const Backlog = () => {
   const dispatch = useDispatch();
@@ -211,6 +212,14 @@ const Backlog = () => {
     }
     try {
       await dispatch(updateTaskStatus({ id: taskId, status: newStatus })).unwrap();
+      
+      try {
+        await interactionService.recordInteraction(taskId, 'status_changed', {
+          changeType: 'status_update'
+        }, null, newStatus);
+      } catch (error) {
+        console.error('Failed to record status change interaction:', error);
+      }
     } catch (error) {
       console.error('Failed to update task status:', error);
     }

@@ -36,6 +36,7 @@ app.use('/api/epics', require('./routes/epics'));
 app.use('/api/project', require('./routes/project'));
 app.use("/api/llm", require("./routes/llm"));
 app.use('/api/context-files', require('./routes/contextFiles'));
+app.use('/api/user-interactions', require('./routes/userInteractions'));
 
 const PORT = process.env.PORT;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

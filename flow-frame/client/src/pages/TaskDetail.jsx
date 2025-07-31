@@ -5,6 +5,7 @@ import { fetchProjectData, updateTask, uploadAttachments, fetchAttachments, dele
 import { fetchUsers } from '../redux/slices/userSlice';
 import { ArrowLeft, Calendar, User, Tag, Clock, MessageSquare, Paperclip, Edit3, Save, X, Upload, File, Image, FileText } from 'lucide-react';
 import { canCurrentUserEdit } from '../utils/permissions';
+import { interactionService } from '../services/interactionService';
 
 const TaskDetail = () => {
   const { taskId } = useParams();
@@ -59,10 +60,24 @@ const TaskDetail = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (task && task._id) {
-      dispatch(fetchAttachments(task._id));
-      dispatch(fetchComments(task._id));
-    }
+    const trackView = async () => {
+      if (task && task._id) {
+        dispatch(fetchAttachments(task._id));
+        dispatch(fetchComments(task._id));
+        
+        try {
+          await interactionService.recordInteraction(task._id, 'viewed', {
+            title: task.title,
+            status: task.status,
+            priority: task.priority
+          });
+        } catch (error) {
+          console.error('Failed to record view interaction:', error);
+        }
+      }
+    };
+    
+    trackView();
   }, [dispatch, task?._id]);
 
   useEffect(() => {
@@ -83,6 +98,16 @@ const TaskDetail = () => {
     if (editedTask) {
       try {
         await dispatch(updateTask(editedTask)).unwrap();
+        
+        try {
+          await interactionService.recordInteraction(task._id, 'task_updated', {
+            field: 'task_details',
+            changes: 'Task details modified'
+          });
+        } catch (error) {
+          console.error('Failed to record task update interaction:', error);
+        }
+        
         setIsEditing(false);
       } catch (error) {
         console.error('Failed to update task:', error);
@@ -99,6 +124,16 @@ const TaskDetail = () => {
     if (comment.trim() && task?._id) {
       try {
         await dispatch(addComment({ taskId: task._id, text: comment })).unwrap();
+        
+        try {
+          await interactionService.recordInteraction(task._id, 'comment_added', {
+            commentLength: comment.length,
+            commentPreview: comment.substring(0, 50) + (comment.length > 50 ? '...' : '')
+          });
+        } catch (error) {
+          console.error('Failed to record comment interaction:', error);
+        }
+        
         setComment('');
       } catch (error) {
         console.error('Failed to add comment:', error);
@@ -114,6 +149,17 @@ const TaskDetail = () => {
     setUploading(true);
     try {
       await dispatch(uploadAttachments({ taskId: task._id, files })).unwrap();
+      
+              try {
+          await interactionService.recordInteraction(task._id, 'file_uploaded', {
+            fileCount: files.length,
+            fileNames: files.map(f => f.name),
+            totalSize: files.reduce((sum, f) => sum + f.size, 0)
+          });
+        } catch (error) {
+          console.error('Failed to record file upload interaction:', error);
+        }
+      
       setShowAttachmentUpload(false);
     } catch (error) {
       console.error('Failed to upload attachments:', error);

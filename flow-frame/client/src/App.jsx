@@ -7,6 +7,7 @@ import SprintBoard from "./pages/SprintBoard.jsx";
 import Epic from "@/pages/Epic.jsx";
 import Backlog from "./pages/Backlog.jsx";
 import TaskDetail from "./pages/TaskDetail.jsx";
+import ForYou from "./pages/ForYou.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
 import EmailVerification from "./pages/EmailVerification.jsx";
@@ -48,7 +49,7 @@ function AppContent() {
     <div className="min-h-screen bg-gray-50">
       {!isAuthPage && <Navbar />}
 
-      <div className={!isAuthPage ? "pt-20" : ""}>
+      <div>
         <Routes>
           <Route 
             path="/" 
@@ -66,6 +67,7 @@ function AppContent() {
           <Route path="/forgot-password" element={<AuthRoute><ForgotPassword /></AuthRoute>} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/home" element={<ProtectedRoute><AnalyticsDashboard /></ProtectedRoute>} />
+          <Route path="/for-you" element={<ProtectedRoute><ForYou /></ProtectedRoute>} />
           <Route path="/boards" element={<ProtectedRoute><Boards /></ProtectedRoute>} />
           <Route path="/sprints" element={<ProtectedRoute><SprintBoard /></ProtectedRoute>} />
           <Route path="/backlog" element={<ProtectedRoute><Backlog /></ProtectedRoute>} />
