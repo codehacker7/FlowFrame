@@ -6,6 +6,8 @@ const mongoose = require('mongoose');
 const ContextFile = require('../models/ContextFile');
 const { requireAuth } = require('../utils/auth');
 const gridFSService = require('../services/gridFSService');
+const FormData = require('form-data');
+const fetch = require('node-fetch');
 
 const router = express.Router();
 
@@ -45,6 +47,65 @@ const upload = multer({
     }
   }
 });
+
+// RAG Service Configuration
+const RAG_SERVICE_URL = process.env.RAG_SERVICE_URL || 'http://localhost:8002';
+
+/**
+ * Upload file to RAG service for embedding processing
+ * @param {Buffer} fileBuffer - File content as buffer
+ * @param {string} filename - Original filename
+ * @param {string} contentType - MIME type
+ * @param {string} collectionType - RAG collection type
+ * @returns {Promise<Object>} RAG upload result
+ */
+async function uploadToRAGService(fileBuffer, filename, contentType, collectionType = 'project_context') {
+  try {
+    const formData = new FormData();
+    formData.append('file', fileBuffer, {
+      filename: filename,
+      contentType: contentType
+    });
+    formData.append('collection_type', collectionType);
+    formData.append('project_id', 'knowledge_base');
+    formData.append('description', `Knowledge base document: ${filename}`);
+
+    const response = await fetch(`${RAG_SERVICE_URL}/documents/upload`, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        ...formData.getHeaders()
+      },
+      timeout: 30000 // 30 second timeout
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`RAG service responded with ${response.status}: ${errorText}`);
+    }
+
+    const result = await response.json();
+    console.log(`Successfully uploaded ${filename} to RAG service:`, {
+      document_id: result.document_id,
+      chunks_stored: result.chunks_stored,
+      collection_type: result.collection_type
+    });
+
+    return {
+      success: true,
+      ragDocumentId: result.document_id,
+      chunksStored: result.chunks_stored,
+      collectionType: result.collection_type
+    };
+
+  } catch (error) {
+    console.error(`Failed to upload ${filename} to RAG service:`, error.message);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+}
 
 router.get('/global', requireAuth, async (req, res) => {
   try {
@@ -153,10 +214,57 @@ router.post('/upload', requireAuth, upload.single('file'), async (req, res) => {
 
     await contextFile.save();
 
+    // Upload to RAG service for embedding processing (in background)
+    // We do this after saving to knowledge base to ensure main functionality isn't affected
+    let ragResult = { success: false };
+    try {
+      let fileBuffer;
+      
+      // Get file buffer for RAG upload
+      if (storageMethod === 'gridfs') {
+        // Read from GridFS
+        try {
+          const gridFSResult = await gridFSService.downloadFile(gridFSFileId);
+          fileBuffer = gridFSResult.buffer;
+        } catch (gridError) {
+          console.warn('Could not retrieve file from GridFS for RAG upload:', gridError.message);
+          fileBuffer = null;
+        }
+      } else {
+        // Convert base64 back to buffer
+        fileBuffer = Buffer.from(base64Data, 'base64');
+      }
+
+      // Only attempt RAG upload if we have the file buffer
+      if (fileBuffer) {
+        ragResult = await uploadToRAGService(
+          fileBuffer,
+          req.file.originalname,
+          req.file.mimetype,
+          'project_context' // Use project_context collection for knowledge base files
+        );
+        
+        if (ragResult.success) {
+          console.log(`Knowledge base file ${req.file.originalname} successfully processed by RAG service`);
+        }
+      }
+    } catch (ragError) {
+      console.warn('RAG service upload failed, but file saved to knowledge base:', ragError.message);
+      // Don't let RAG failures affect the main upload response
+    }
+
     const populatedFile = await ContextFile.findById(contextFile._id)
       .populate('uploadedBy', 'name email');
 
-    res.status(201).json(populatedFile);
+    // Optionally include RAG status in response for debugging
+    const response = {
+      ...populatedFile.toObject(),
+      rag_processed: ragResult.success,
+      rag_document_id: ragResult.ragDocumentId || null,
+      rag_chunks_stored: ragResult.chunksStored || 0
+    };
+
+    res.status(201).json(response);
   } catch (error) {
     console.error('Error uploading context file:', error);
     res.status(500).json({ error: 'Internal server error' });
