@@ -3,7 +3,7 @@ import { FolderOpen, X } from 'lucide-react';
 
 const ContextDrawerToggle = ({ isOpen, onToggle }) => {
   return (
-        <div className="fixed right-6 top-28 z-30">
+        <div className="absolute right-6 top-22 z-30">
       <button
         onClick={onToggle}
         className={`

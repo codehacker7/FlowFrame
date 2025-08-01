@@ -366,7 +366,7 @@ const Tasks = () => {
     });
 
     await dispatch(createProject(updated)).unwrap();
-    navigate("/boards");
+    navigate("/sprints");
 
     toast({
       title: "All features approved",
@@ -384,7 +384,7 @@ const Tasks = () => {
       return;
     }
     await dispatch(createProject(selectedApprovals)).unwrap();
-    navigate("/boards");
+    navigate("/sprints");
 
     toast({
       title: "Selected items approved",

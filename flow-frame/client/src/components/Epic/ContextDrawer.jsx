@@ -316,7 +316,7 @@ const ContextDrawer = ({ isOpen, onClose }) => {
     }}>
       <div 
         className={`fixed inset-0 transition-all duration-500 ease-out pointer-events-none ${
-          isOpen ? 'bg-gray-200 bg-opacity-30 pointer-events-auto' : 'bg-transparent opacity-0'
+          isOpen ? 'bg-opacity-30 pointer-events-auto' : 'bg-transparent opacity-0'
         }`}
         onClick={onClose}
         style={{ transitionDelay: isOpen ? '0ms' : '0ms' }}
