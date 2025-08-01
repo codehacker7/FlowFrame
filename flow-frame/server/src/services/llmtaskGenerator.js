@@ -157,7 +157,12 @@ async function uploadDocumentsToRAG(attachments) {
           chunks_stored: result.chunks_stored,
           success: true
         });
-        console.log(`Successfully uploaded ${attachment.name} to RAG service (${result.chunks_stored} chunks)`);
+        console.log(`Successfully uploaded ${attachment.name} to RAG service:`, {
+          document_id: result.document_id,
+          chunks_stored: result.chunks_stored,
+          collection_type: result.collection_type
+        });
+        console.log(`Epic attachment ${attachment.name} successfully processed by RAG service`);
       } else {
         const errorData = await uploadResponse.text();
         const errorMessage = `HTTP ${uploadResponse.status}: ${errorData}`;
@@ -200,7 +205,7 @@ async function getRAGContext(query, maxContextLength = RAG_MAX_CONTEXT_LENGTH) {
       body: JSON.stringify({
         query: query,
         max_context_length: maxContextLength,
-        collection_types: ['documents'] // Focus on uploaded documents
+        collection_types: ['documents', 'project_context'] // Search both uploaded documents and knowledge base
       })
     });
 
@@ -331,48 +336,51 @@ async function generateSprintStructure(userPrompt, attachments = []) {
   let documentContext = '';
   let contextSourceInfo = '';
 
-  // Check if RAG service is available and we have attachments
+  // Check if RAG service is available
   const ragAvailable = await checkRAGServiceHealth();
   
-  if (ragAvailable && attachments && attachments.length > 0) {
-    console.log('RAG service available, processing documents with semantic search...');
+  if (ragAvailable) {
+    console.log('RAG service available, retrieving context from knowledge base...');
     
     try {
-      // Upload documents to RAG service
-      const uploadResults = await uploadDocumentsToRAG(attachments);
-      const successfulUploads = uploadResults.filter(r => r.success);
-      
-      if (successfulUploads.length > 0) {
-        console.log(`Successfully uploaded ${successfulUploads.length}/${attachments.length} documents to RAG service`);
+      // If we have new attachments, upload them first
+      if (attachments && attachments.length > 0) {
+        console.log(`Uploading ${attachments.length} new documents to RAG service...`);
+        const uploadResults = await uploadDocumentsToRAG(attachments);
+        const successfulUploads = uploadResults.filter(r => r.success);
         
-        // Get relevant context using semantic search
-        const ragContext = await getRAGContext(cleanedPrompt, 3000); // Leave room for other prompt content
-        
-        if (ragContext.success && ragContext.context) {
-          documentContext = ragContext.context;
-          contextSourceInfo = `\n\nThis epic incorporates relevant information from ${ragContext.sourcesUsed} document sources (${ragContext.contextLength} characters of context).`;
-          console.log('Using RAG-generated context for LLM prompt');
+        if (successfulUploads.length > 0) {
+          console.log(`Successfully uploaded ${successfulUploads.length}/${attachments.length} documents to RAG service`);
         } else {
-          console.warn('RAG context retrieval failed, falling back to direct document concatenation');
-          // Fallback to original method
+          console.warn('No documents successfully uploaded to RAG service');
+        }
+      }
+      
+      // Always try to get relevant context from existing embeddings
+      console.log('Retrieving relevant context from ChromaDB embeddings...');
+      const ragContext = await getRAGContext(cleanedPrompt, 3000); // Leave room for other prompt content
+      
+      if (ragContext.success && ragContext.context) {
+        documentContext = ragContext.context;
+        contextSourceInfo = `\n\nThis epic incorporates relevant information from ${ragContext.sourcesUsed} document sources (${ragContext.contextLength} characters of context from knowledge base).`;
+        console.log(`Using RAG context: ${ragContext.sourcesUsed} sources, ${ragContext.contextLength} characters`);
+      } else {
+        console.warn('RAG context retrieval failed, no existing context available');
+        if (attachments && attachments.length > 0) {
+          console.log('Falling back to direct document concatenation for new attachments');
           documentContext = createFallbackDocumentContext(attachments);
         }
-      } else {
-        console.warn('No documents successfully uploaded to RAG service, falling back to direct concatenation');
-        // Fallback to original method
-        documentContext = createFallbackDocumentContext(attachments);
       }
     } catch (error) {
-      console.error('Error in RAG processing, falling back to direct document concatenation:', error.message);
-      // Fallback to original method
-      documentContext = createFallbackDocumentContext(attachments);
+      console.error('Error in RAG processing:', error.message);
+      if (attachments && attachments.length > 0) {
+        console.log('Falling back to direct document concatenation');
+        documentContext = createFallbackDocumentContext(attachments);
+      }
     }
   } else {
-    if (!ragAvailable) {
-      console.log('RAG service not available, using direct document concatenation');
-    }
+    console.log('RAG service not available, using direct document concatenation');
     
-    // Use original method for direct document concatenation
     if (attachments && attachments.length > 0) {
       documentContext = createFallbackDocumentContext(attachments);
     }
