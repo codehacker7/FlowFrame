@@ -7,7 +7,7 @@ const ContextFile = require('../models/ContextFile');
 const { requireAuth } = require('../utils/auth');
 const gridFSService = require('../services/gridFSService');
 const FormData = require('form-data');
-const fetch = require('node-fetch');
+const axios = require('axios');
 
 const router = express.Router();
 
@@ -70,21 +70,14 @@ async function uploadToRAGService(fileBuffer, filename, contentType, collectionT
     formData.append('project_id', 'knowledge_base');
     formData.append('description', `Knowledge base document: ${filename}`);
 
-    const response = await fetch(`${RAG_SERVICE_URL}/documents/upload`, {
-      method: 'POST',
-      body: formData,
+    const response = await axios.post(`${RAG_SERVICE_URL}/documents/upload`, formData, {
       headers: {
         ...formData.getHeaders()
       },
       timeout: 30000 // 30 second timeout
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`RAG service responded with ${response.status}: ${errorText}`);
-    }
-
-    const result = await response.json();
+    const result = response.data;
     console.log(`Successfully uploaded ${filename} to RAG service:`, {
       document_id: result.document_id,
       chunks_stored: result.chunks_stored,
@@ -99,10 +92,13 @@ async function uploadToRAGService(fileBuffer, filename, contentType, collectionT
     };
 
   } catch (error) {
-    console.error(`Failed to upload ${filename} to RAG service:`, error.message);
+    const errorMessage = error.response 
+      ? `RAG service responded with ${error.response.status}: ${error.response.data || error.message}`
+      : error.message;
+    console.error(`Failed to upload ${filename} to RAG service:`, errorMessage);
     return {
       success: false,
-      error: error.message
+      error: errorMessage
     };
   }
 }
