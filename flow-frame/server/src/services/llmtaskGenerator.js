@@ -1,5 +1,7 @@
 const { v4: uuidv4 } = require("uuid");
+const { Project } = require("../models/Project");
 const Together = require("together-ai");
+const Sprint = require("../models/Sprint");
 const fetch = (...args) => import("node-fetch").then(mod => mod.default(...args));
 
 // Initialize Together AI client
@@ -418,6 +420,7 @@ Guidelines:
 - Tasks should be concrete and actionable
 - Estimated hours should be realistic (1-8 hours per task)
 - A feature can appear in multiple sprints with different tasks in each sprint. Each task will be linked to its feature and sprint using the feature ID and sprint ID, so the same feature ID can appear across multiple sprints.
+- Do not include Sprint number in the sprintTitle 
 
 Task Guidelines:
 - Assume the project is already set up with all necessary frameworks, libraries, and project structure
@@ -481,8 +484,15 @@ Do NOT add any extra text. Just the raw JSON array.`;
       const sprintData = sprintsFromLLM[sprintIndex];
       const sprintId = uuidv4();
       const featureIds = [];
+      let project = await Project.findOne({});
+      let lastSprint = null;
+      
+      if (project && project.sprintIds && project.sprintIds.length > 0) {
+        const lastSprintId = project.sprintIds[project.sprintIds.length - 1];
+        lastSprint = await Sprint.findById(lastSprintId);
+      }
 
-      const sprintStartDate = new Date(baseDate);
+      const sprintStartDate = lastSprint ? new Date(lastSprint.endDate.getTime() + 24 * 60 * 60 * 1000) : new Date(baseDate);
       sprintStartDate.setDate(sprintStartDate.getDate() + sprintIndex * 14);
       const sprintEndDate = new Date(sprintStartDate);
       sprintEndDate.setDate(sprintEndDate.getDate() + 13);
