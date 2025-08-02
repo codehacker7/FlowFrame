@@ -9,8 +9,8 @@ For TA testing, use the following accounts to log in:
 
 **Developer Account**
 
-- **Email:** monicacarr@stewart.com
-- **Password:** Designer123
+- **Email:** pjones@henry.com
+- **Password:** Frontend123
 
 > _Note: These accounts are seeded in the database. If you need more roles or encounter login issues, please check the backend seed script or contact the team._
 
