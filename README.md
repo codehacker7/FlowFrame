@@ -376,7 +376,9 @@ FlowFrame's final demo showcases the complete AI-powered agile workflow from epi
 - **Demo Action**: Upload a document and show how AI generates context-aware tasks that match company standards
 - **Impact**: Tasks include company-specific technical standards and terminology
 
-![RAG Knowledge Base Interface](https://i.imgur.com/example1.png)
+![RAG Knowledge Base Interface](<img width="1429" alt="image" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/74043492-dc80-4888-9d8e-183ab77e78a4">
+)
+
 _Knowledge Base interface showing document upload and management capabilities. Users can upload company documents (API specs, requirements, design guidelines) which are processed through the RAG pipeline for context-aware task generation._
 
 #### 2. **LLM-Powered Epic-to-Task Breakdown**
@@ -386,7 +388,8 @@ _Knowledge Base interface showing document upload and management capabilities. U
 - **Demo Action**: Enter epic "Create e-commerce website" and show AI-generated task list with editing capabilities
 - **Impact**: Structured output with titles, descriptions, estimates, and story points
 
-![LLM Epic-to-Task Generation](https://i.imgur.com/example2.png)
+![LLM Epic-to-Task Generation](<img width="1470" alt="Screenshot 2025-07-31 at 6 41 26 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/4b07d238-03e4-4e04-8501-38c62c05e290">
+)
 _Epic input interface showing AI-powered task generation. Users can describe their epic in detail and attach company documents, which are then processed by the LLM to generate structured, actionable tasks with proper estimates and priorities._
 
 #### 3. **ML-Based Intelligent Task Assignment**
@@ -396,7 +399,8 @@ _Epic input interface showing AI-powered task generation. Users can describe the
 - **Demo Action**: Click "Auto Assign" to show developer names populating beside each task
 - **Impact**: 40% skill match + 25% workload + 20% experience + 15% priority alignment
 
-![ML-Based Task Assignment](https://i.imgur.com/example3.png)
+![ML-Based Task Assignment](<img width="1470" alt="Screenshot 2025-07-20 at 6 11 02 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/432a3fc5-4a7a-4d77-89b5-bbb7d2fba50e">
+)
 _ML assignment modal showing intelligent task assignment with confidence scoring. The system displays assignment reasoning (skill match, experience fit, workload availability, priority alignment) and alternative candidates with their match percentages._
 
 #### 4. **Sprint Auto-Categorization with Dependency Analysis**
@@ -406,7 +410,8 @@ _ML assignment modal showing intelligent task assignment with confidence scoring
 - **Demo Action**: Show sprint plan view with hover details for story points and dependencies
 - **Impact**: Balanced sprints with proper task sequencing
 
-![Sprint Auto-Categorization](https://i.imgur.com/example4.png)
+![Sprint Auto-Categorization](<img width="1026" alt="Screenshot 2025-07-31 at 6 42 49 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/d4393d76-0888-4a1e-a35f-5a8aefe80965">
+)
 _Sprint breakdown interface showing intelligent task categorization. The system automatically groups tasks into sprints based on story points, dependencies, and time estimates, with features and tasks properly organized in a hierarchical structure._
 
 #### 5. **Real-Time Collaborative Kanban Board**
@@ -416,7 +421,8 @@ _Sprint breakdown interface showing intelligent task categorization. The system 
 - **Demo Action**: Drag tasks between columns and show role-based views (PM vs Developer)
 - **Impact**: Live collaboration with proper state persistence
 
-![Kanban Board Interface](https://i.imgur.com/example5.png)
+![Kanban Board Interface](<img width="1428" alt="Screenshot 2025-08-01 at 10 13 57 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/01bfc5e4-217c-47cb-a380-02486331aabd">
+)
 _Real-time Kanban board showing task management across different status columns (To Do, In Progress, Done). The interface supports drag-and-drop functionality, role-based access control, and displays task details with assignee information and priority indicators._
 
 ### Demo Flow Summary
