@@ -15,6 +15,59 @@ For TA testing, use the following accounts to log in:
 > _Note: These accounts are seeded in the database. If you need more roles or encounter login issues, please check the backend seed script or contact the team._
 
 
+# Milestone 5: Final Release
+
+## Demo
+
+FlowFrame's final demo showcases the complete AI-powered agile workflow from epic input to sprint execution. The demo highlights five key technical implementations that demonstrate the platform's sophisticated capabilities.
+
+### Key Demo Features
+
+#### 1. **RAG-Enhanced Task Generation**
+
+- **Feature**: Upload company documents (API specs, architecture diagrams, workflows) to the Knowledge Base
+- **Technical Implementation**: Documents are processed through RAG pipeline with semantic embeddings stored in ChromaDB
+- **Demo Action**: Upload a document and show how AI generates context-aware tasks that match company standards
+- **Impact**: Tasks include company-specific technical standards and terminology
+
+<img width="1429" alt="image" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/74043492-dc80-4888-9d8e-183ab77e78a4">
+
+_Knowledge Base interface showing document upload and management capabilities. Users can upload company documents (API specs, requirements, design guidelines) which are processed through the RAG pipeline for context-aware task generation._
+
+#### 2. **LLM-Powered Epic-to-Task Breakdown**
+
+- **Feature**: Convert high-level epics into 4-10 granular, actionable tasks
+- **Technical Implementation**: Multi-provider LLM support (OpenAI GPT-4o-mini, Google Gemini 2.0, Together AI)
+- **Demo Action**: Enter epic "Create e-commerce website" and show AI-generated task list with editing capabilities
+- **Impact**: Structured output with titles, descriptions, estimates, and story points
+
+<img width="1470" alt="Screenshot 2025-07-31 at 6 41 26 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/4b07d238-03e4-4e04-8501-38c62c05e290">
+
+_Epic input interface showing AI-powered task generation. Users can describe their epic in detail and attach company documents, which are then processed by the LLM to generate structured, actionable tasks with proper estimates and priorities._
+
+#### 3. **ML-Based Intelligent Task Assignment**
+
+- **Feature**: Automatically assign tasks to developers based on skills, workload, and experience
+- **Technical Implementation**: Sentence transformer embeddings with multi-factor scoring algorithm
+- **Demo Action**: Click "Auto Assign" to show developer names populating beside each task
+- **Impact**: 40% skill match + 25% workload + 20% experience + 15% priority alignment
+
+<img width="1470" alt="Screenshot 2025-07-20 at 6 11 02 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/432a3fc5-4a7a-4d77-89b5-bbb7d2fba50e">
+
+_ML assignment modal showing intelligent task assignment with confidence scoring. The system displays assignment reasoning (skill match, experience fit, workload availability, priority alignment) and alternative candidates with their match percentages._
+
+#### 4. **Sprint Auto-Categorization with Dependency Analysis**
+
+- **Feature**: Group tasks into optimized sprint plans considering story points and dependencies
+- **Technical Implementation**: Dependency-aware scheduling with story point caps and overflow handling
+- **Demo Action**: Show sprint plan view with hover details for story points and dependencies
+- **Impact**: Balanced sprints with proper task sequencing
+
+<img width="1026" alt="Screenshot 2025-07-31 at 6 42 49 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/d4393d76-0888-4a1e-a35f-5a8aefe80965">
+
+_Sprint breakdown interface showing intelligent task categorization. The system automatically groups tasks into sprints based on story points, dependencies, and time estimates, with features and tasks properly organized in a hierarchical structure._
+
+
 #### 5. **Real-Time Collaborative Kanban Board**
 
 - **Feature**: Interactive drag-and-drop board with role-based access control
@@ -26,7 +79,6 @@ For TA testing, use the following accounts to log in:
 
 _Real-time Kanban board showing task management across different status columns (To Do, In Progress, Done). The interface supports drag-and-drop functionality, role-based access control, and displays task details with assignee information and priority indicators._
 
-```markdown
 ## Updated Goals Status
 
 ### Minimal Requirements (All Completed)
@@ -444,54 +496,3 @@ Open the file in your browser:
 
 ---
 
-# Milestone 5: Final Release
-
-## Demo
-
-FlowFrame's final demo showcases the complete AI-powered agile workflow from epic input to sprint execution. The demo highlights five key technical implementations that demonstrate the platform's sophisticated capabilities.
-
-### Key Demo Features
-
-#### 1. **RAG-Enhanced Task Generation**
-
-- **Feature**: Upload company documents (API specs, architecture diagrams, workflows) to the Knowledge Base
-- **Technical Implementation**: Documents are processed through RAG pipeline with semantic embeddings stored in ChromaDB
-- **Demo Action**: Upload a document and show how AI generates context-aware tasks that match company standards
-- **Impact**: Tasks include company-specific technical standards and terminology
-
-<img width="1429" alt="image" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/74043492-dc80-4888-9d8e-183ab77e78a4">
-
-_Knowledge Base interface showing document upload and management capabilities. Users can upload company documents (API specs, requirements, design guidelines) which are processed through the RAG pipeline for context-aware task generation._
-
-#### 2. **LLM-Powered Epic-to-Task Breakdown**
-
-- **Feature**: Convert high-level epics into 4-10 granular, actionable tasks
-- **Technical Implementation**: Multi-provider LLM support (OpenAI GPT-4o-mini, Google Gemini 2.0, Together AI)
-- **Demo Action**: Enter epic "Create e-commerce website" and show AI-generated task list with editing capabilities
-- **Impact**: Structured output with titles, descriptions, estimates, and story points
-
-<img width="1470" alt="Screenshot 2025-07-31 at 6 41 26 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/4b07d238-03e4-4e04-8501-38c62c05e290">
-
-_Epic input interface showing AI-powered task generation. Users can describe their epic in detail and attach company documents, which are then processed by the LLM to generate structured, actionable tasks with proper estimates and priorities._
-
-#### 3. **ML-Based Intelligent Task Assignment**
-
-- **Feature**: Automatically assign tasks to developers based on skills, workload, and experience
-- **Technical Implementation**: Sentence transformer embeddings with multi-factor scoring algorithm
-- **Demo Action**: Click "Auto Assign" to show developer names populating beside each task
-- **Impact**: 40% skill match + 25% workload + 20% experience + 15% priority alignment
-
-<img width="1470" alt="Screenshot 2025-07-20 at 6 11 02 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/432a3fc5-4a7a-4d77-89b5-bbb7d2fba50e">
-
-_ML assignment modal showing intelligent task assignment with confidence scoring. The system displays assignment reasoning (skill match, experience fit, workload availability, priority alignment) and alternative candidates with their match percentages._
-
-#### 4. **Sprint Auto-Categorization with Dependency Analysis**
-
-- **Feature**: Group tasks into optimized sprint plans considering story points and dependencies
-- **Technical Implementation**: Dependency-aware scheduling with story point caps and overflow handling
-- **Demo Action**: Show sprint plan view with hover details for story points and dependencies
-- **Impact**: Balanced sprints with proper task sequencing
-
-<img width="1026" alt="Screenshot 2025-07-31 at 6 42 49 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/d4393d76-0888-4a1e-a35f-5a8aefe80965">
-
-_Sprint breakdown interface showing intelligent task categorization. The system automatically groups tasks into sprints based on story points, dependencies, and time estimates, with features and tasks properly organized in a hierarchical structure._
