@@ -6,6 +6,9 @@ const proxyquire = require("proxyquire").noCallThru();
 const mongoose = require("mongoose");
 
 // Mock LLM task generator service
+// Note: The actual LLM service now supports three providers: OpenAI, Gemini, and Together AI
+// Set LLM_PROVIDER=openai (requires OPENAI_API_KEY), LLM_PROVIDER=gemini (requires GEMINI_API_KEY), or LLM_PROVIDER=together
+// Default fallback is Together AI if other provider keys are not provided
 const llmServiceStub = {
   generateSprintStructure: sinon.stub()
 };
