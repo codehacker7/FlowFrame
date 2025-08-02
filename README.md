@@ -14,6 +14,141 @@ For TA testing, use the following accounts to log in:
 
 > _Note: These accounts are seeded in the database. If you need more roles or encounter login issues, please check the backend seed script or contact the team._
 
+
+# Milestone 5: Final Release
+
+## Demo
+
+FlowFrame's final demo showcases the complete AI-powered agile workflow from epic input to sprint execution. The demo highlights five key technical implementations that demonstrate the platform's sophisticated capabilities.
+
+### Key Demo Features
+
+#### 1. **RAG-Enhanced Task Generation**
+
+- **Feature**: Upload company documents (API specs, architecture diagrams, workflows) to the Knowledge Base
+- **Technical Implementation**: Documents are processed through RAG pipeline with semantic embeddings stored in ChromaDB
+- **Demo Action**: Upload a document and show how AI generates context-aware tasks that match company standards
+- **Impact**: Tasks include company-specific technical standards and terminology
+
+<img width="1429" alt="image" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/74043492-dc80-4888-9d8e-183ab77e78a4">
+
+_Knowledge Base interface showing document upload and management capabilities. Users can upload company documents (API specs, requirements, design guidelines) which are processed through the RAG pipeline for context-aware task generation._
+
+#### 2. **LLM-Powered Epic-to-Task Breakdown**
+
+- **Feature**: Convert high-level epics into 4-10 granular, actionable tasks
+- **Technical Implementation**: Multi-provider LLM support (OpenAI GPT-4o-mini, Google Gemini 2.0, Together AI)
+- **Demo Action**: Enter epic "Create e-commerce website" and show AI-generated task list with editing capabilities
+- **Impact**: Structured output with titles, descriptions, estimates, and story points
+
+<img width="1470" alt="Screenshot 2025-07-31 at 6 41 26 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/4b07d238-03e4-4e04-8501-38c62c05e290">
+
+_Epic input interface showing AI-powered task generation. Users can describe their epic in detail and attach company documents, which are then processed by the LLM to generate structured, actionable tasks with proper estimates and priorities._
+
+#### 3. **ML-Based Intelligent Task Assignment**
+
+- **Feature**: Automatically assign tasks to developers based on skills, workload, and experience
+- **Technical Implementation**: Sentence transformer embeddings with multi-factor scoring algorithm
+- **Demo Action**: Click "Auto Assign" to show developer names populating beside each task
+- **Impact**: 40% skill match + 25% workload + 20% experience + 15% priority alignment
+
+<img width="1470" alt="Screenshot 2025-07-20 at 6 11 02 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/432a3fc5-4a7a-4d77-89b5-bbb7d2fba50e">
+
+_ML assignment modal showing intelligent task assignment with confidence scoring. The system displays assignment reasoning (skill match, experience fit, workload availability, priority alignment) and alternative candidates with their match percentages._
+
+#### 4. **Sprint Auto-Categorization with Dependency Analysis**
+
+- **Feature**: Group tasks into optimized sprint plans considering story points and dependencies
+- **Technical Implementation**: Dependency-aware scheduling with story point caps and overflow handling
+- **Demo Action**: Show sprint plan view with hover details for story points and dependencies
+- **Impact**: Balanced sprints with proper task sequencing
+
+<img width="1026" alt="Screenshot 2025-07-31 at 6 42 49 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/d4393d76-0888-4a1e-a35f-5a8aefe80965">
+
+_Sprint breakdown interface showing intelligent task categorization. The system automatically groups tasks into sprints based on story points, dependencies, and time estimates, with features and tasks properly organized in a hierarchical structure._
+
+
+#### 5. **Real-Time Collaborative Kanban Board**
+
+- **Feature**: Interactive drag-and-drop board with role-based access control
+- **Technical Implementation**: Redux state management with real-time backend synchronization
+- **Demo Action**: Drag tasks between columns and show role-based views (PM vs Developer)
+- **Impact**: Live collaboration with proper state persistence
+
+<img width="1428" alt="Screenshot 2025-08-01 at 10 13 57 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/01bfc5e4-217c-47cb-a380-02486331aabd">
+
+_Real-time Kanban board showing task management across different status columns (To Do, In Progress, Done). The interface supports drag-and-drop functionality, role-based access control, and displays task details with assignee information and priority indicators._
+
+## Updated Goals Status
+
+### Minimal Requirements (All Completed)
+
+- **Epic-to-Task AI Generation**: LLM-powered conversion with structured output validation
+- **Sprint Auto-Categorization**: Dependency-aware scheduling with story point management
+- **Kanban Task Board**: Real-time drag-and-drop interface with state persistence
+- **Manual Override Task Management**: Reassignment and reschedule capabilities
+- **User Authentication & Role Management**: Secure login with role-based access control
+
+### Standard Requirements (All Completed)
+
+- **Search, Filter & Tag System**: Comprehensive task filtering and search functionality
+- **Task Dependency Visualization**: Dependency tracking and visualization in sprint planning
+- **Task Comments & Edit History**: Full comment system with edit tracking
+- **AI Reassignment Engine**: Automatic task reassignment based on workload and delays
+- **AI-Based Task Assignment**: ML-powered assignment using semantic similarity scoring
+
+### Stretch Requirements (2 of 3 Completed)
+
+- **RAG-Based Task Generation**: Fully implemented with ChromaDB and semantic search
+- **Smart Daily Summary Alerts**: Dropped due to scope constraints and focus on core features
+- **Developer Profile Dashboard**: Complete analytics dashboard with performance metrics
+
+## Updated Non-Trivial Elements
+
+### Completed Elements
+
+- **RAG Document Processing**: ChromaDB integration with semantic embeddings for company context
+- **LLM-Powered Task Generation**: Multi-provider support (OpenAI, Gemini, Together AI) with structured output
+- **ML-Based Auto-Assignment**: Sentence transformer embeddings with multi-factor scoring algorithm
+- **Intelligent Sprint Categorization**: Dependency-aware scheduling with story point management
+- **Collaborative Kanban**: Real-time drag-and-drop with role-based access control
+- **Cross-Slice State Coordination**: Redux state management with backend synchronization
+- **Semantic Duplication Check**: Prevents generation of semantically similar tasks
+
+### Dropped Elements
+
+- **Smart Daily Summary Alerts**: Dropped due to scope constraints and focus on core AI/ML features
+  - **Reason**: Team prioritized RAG integration and ML assignment over notification systems
+  - **Impact**: No impact on core functionality; alerts can be added in future iterations
+
+## M5 Highlights
+
+### New Features Added
+
+- **Multi-LLM Provider Support**: Added Google Gemini 2.0 alongside OpenAI and Together AI
+- **Enhanced RAG Integration**: Improved document processing with better error handling and fallback mechanisms
+- **Improved ML Assignment**: Enhanced scoring algorithm with better workload balancing
+- **Better Error Handling**: Comprehensive error handling for all LLM providers with graceful fallbacks
+- **Personalized Developer Dashboard**: "For You" page for developers, including filters for their own tickets, viewed tickets, and worked-on tickets
+
+### Technical Improvements
+
+- **Environment Variable Configuration**: Flexible LLM provider switching via environment variables
+- **Enhanced Security**: Improved input sanitization and XSS protection across all components
+- **Performance Optimization**: Better state management and reduced API calls
+- **Docker Configuration**: Updated docker-compose with Gemini support
+
+### Bug Fixes
+
+- **P0/P1 Bugs**: All critical bugs resolved
+- **P2/P3 Bugs**: All high-priority bugs resolved or marked as "Won't Fix" with documentation
+- **P4/P5 Bugs**: Minor bugs resolved or documented with explanation
+
+### No Features Dropped
+
+All planned features from M0 proposal were successfully implemented except for Smart Daily Summary Alerts, which was intentionally dropped to focus on core AI/ML capabilities.
+
+
 ---
 
 # Milestone 4
@@ -361,147 +496,3 @@ Open the file in your browser:
 
 ---
 
-# Milestone 5: Final Release
-
-## Demo
-
-FlowFrame's final demo showcases the complete AI-powered agile workflow from epic input to sprint execution. The demo highlights five key technical implementations that demonstrate the platform's sophisticated capabilities.
-
-### Key Demo Features
-
-#### 1. **RAG-Enhanced Task Generation**
-
-- **Feature**: Upload company documents (API specs, architecture diagrams, workflows) to the Knowledge Base
-- **Technical Implementation**: Documents are processed through RAG pipeline with semantic embeddings stored in ChromaDB
-- **Demo Action**: Upload a document and show how AI generates context-aware tasks that match company standards
-- **Impact**: Tasks include company-specific technical standards and terminology
-
-<img width="1429" alt="image" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/74043492-dc80-4888-9d8e-183ab77e78a4">
-
-_Knowledge Base interface showing document upload and management capabilities. Users can upload company documents (API specs, requirements, design guidelines) which are processed through the RAG pipeline for context-aware task generation._
-
-#### 2. **LLM-Powered Epic-to-Task Breakdown**
-
-- **Feature**: Convert high-level epics into 4-10 granular, actionable tasks
-- **Technical Implementation**: Multi-provider LLM support (OpenAI GPT-4o-mini, Google Gemini 2.0, Together AI)
-- **Demo Action**: Enter epic "Create e-commerce website" and show AI-generated task list with editing capabilities
-- **Impact**: Structured output with titles, descriptions, estimates, and story points
-
-<img width="1470" alt="Screenshot 2025-07-31 at 6 41 26 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/4b07d238-03e4-4e04-8501-38c62c05e290">
-
-_Epic input interface showing AI-powered task generation. Users can describe their epic in detail and attach company documents, which are then processed by the LLM to generate structured, actionable tasks with proper estimates and priorities._
-
-#### 3. **ML-Based Intelligent Task Assignment**
-
-- **Feature**: Automatically assign tasks to developers based on skills, workload, and experience
-- **Technical Implementation**: Sentence transformer embeddings with multi-factor scoring algorithm
-- **Demo Action**: Click "Auto Assign" to show developer names populating beside each task
-- **Impact**: 40% skill match + 25% workload + 20% experience + 15% priority alignment
-
-<img width="1470" alt="Screenshot 2025-07-20 at 6 11 02 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/432a3fc5-4a7a-4d77-89b5-bbb7d2fba50e">
-
-_ML assignment modal showing intelligent task assignment with confidence scoring. The system displays assignment reasoning (skill match, experience fit, workload availability, priority alignment) and alternative candidates with their match percentages._
-
-#### 4. **Sprint Auto-Categorization with Dependency Analysis**
-
-- **Feature**: Group tasks into optimized sprint plans considering story points and dependencies
-- **Technical Implementation**: Dependency-aware scheduling with story point caps and overflow handling
-- **Demo Action**: Show sprint plan view with hover details for story points and dependencies
-- **Impact**: Balanced sprints with proper task sequencing
-
-<img width="1026" alt="Screenshot 2025-07-31 at 6 42 49 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/d4393d76-0888-4a1e-a35f-5a8aefe80965">
-
-_Sprint breakdown interface showing intelligent task categorization. The system automatically groups tasks into sprints based on story points, dependencies, and time estimates, with features and tasks properly organized in a hierarchical structure._
-
-#### 5. **Real-Time Collaborative Kanban Board**
-
-- **Feature**: Interactive drag-and-drop board with role-based access control
-- **Technical Implementation**: Redux state management with real-time backend synchronization
-- **Demo Action**: Drag tasks between columns and show role-based views (PM vs Developer)
-- **Impact**: Live collaboration with proper state persistence
-
-<img width="1428" alt="Screenshot 2025-08-01 at 10 13 57 PM" src="https://github.students.cs.ubc.ca/CPSC455-2025S/team08/assets/22407/01bfc5e4-217c-47cb-a380-02486331aabd">
-
-_Real-time Kanban board showing task management across different status columns (To Do, In Progress, Done). The interface supports drag-and-drop functionality, role-based access control, and displays task details with assignee information and priority indicators._
-
-### Demo Flow Summary
-
-1. **Problem Statement** (0:00-0:20): Manual sprint planning challenges
-2. **Platform Overview** (0:20-0:50): AI-powered workflow automation
-3. **Non-Trivial Elements** (0:50-1:05): Technical implementation highlights
-4. **Knowledge Base Upload** (1:05-1:30): RAG document processing
-5. **Epic-to-Task Generation** (1:30-1:45): LLM task breakdown
-6. **Sprint Auto-Categorization** (1:45-2:10): Intelligent scheduling
-7. **Auto-Assign Developers** (2:10-2:30): ML-based assignment
-8. **Approval Process** (2:30-2:50): Workflow finalization
-9. **Kanban Board** (2:50-3:15): Real-time collaboration
-10. **Role-Based Views** (3:15-3:40): Analytics and access control
-11. **Closing** (3:40-4:00): Platform benefits and Q&A
-
-## Updated Goals Status
-
-### Minimal Requirements ✅ (All Completed)
-
-- ✅ **Epic-to-Task AI Generation**: LLM-powered conversion with structured output validation
-- ✅ **Sprint Auto-Categorization**: Dependency-aware scheduling with story point management
-- ✅ **Kanban Task Board**: Real-time drag-and-drop interface with state persistence
-- ✅ **Manual Override Task Management**: Reassignment and reschedule capabilities
-- ✅ **User Authentication & Role Management**: Secure login with role-based access control
-
-### Standard Requirements ✅ (All Completed)
-
-- ✅ **Search, Filter & Tag System**: Comprehensive task filtering and search functionality
-- ✅ **Task Dependency Visualization**: Dependency tracking and visualization in sprint planning
-- ✅ **Task Comments & Edit History**: Full comment system with edit tracking
-- ✅ **AI Reassignment Engine**: Automatic task reassignment based on workload and delays
-- ✅ **AI-Based Task Assignment**: ML-powered assignment using semantic similarity scoring
-
-### Stretch Requirements ✅ (2 of 3 Completed)
-
-- ✅ **RAG-Based Task Generation**: Fully implemented with ChromaDB and semantic search
-- ❌ **Smart Daily Summary Alerts**: Dropped due to scope constraints and focus on core features
-- ✅ **Developer Profile Dashboard**: Complete analytics dashboard with performance metrics
-
-## Updated Non-Trivial Elements
-
-### Completed Elements ✅
-
-- ✅ **RAG Document Processing**: ChromaDB integration with semantic embeddings for company context
-- ✅ **LLM-Powered Task Generation**: Multi-provider support (OpenAI, Gemini, Together AI) with structured output
-- ✅ **ML-Based Auto-Assignment**: Sentence transformer embeddings with multi-factor scoring algorithm
-- ✅ **Intelligent Sprint Categorization**: Dependency-aware scheduling with story point management
-- ✅ **Collaborative Kanban**: Real-time drag-and-drop with role-based access control
-- ✅ **Cross-Slice State Coordination**: Redux state management with backend synchronization
-- ✅ **Semantic Duplication Check**: Prevents generation of semantically similar tasks
-
-### Dropped Elements ❌
-
-- ❌ **Smart Daily Summary Alerts**: Dropped due to scope constraints and focus on core AI/ML features
-  - **Reason**: Team prioritized RAG integration and ML assignment over notification systems
-  - **Impact**: No impact on core functionality; alerts can be added in future iterations
-
-## M5 Highlights
-
-### New Features Added
-
-- **Multi-LLM Provider Support**: Added Google Gemini 2.0 alongside OpenAI and Together AI
-- **Enhanced RAG Integration**: Improved document processing with better error handling and fallback mechanisms
-- **Improved ML Assignment**: Enhanced scoring algorithm with better workload balancing
-- **Better Error Handling**: Comprehensive error handling for all LLM providers with graceful fallbacks
-
-### Technical Improvements
-
-- **Environment Variable Configuration**: Flexible LLM provider switching via environment variables
-- **Enhanced Security**: Improved input sanitization and XSS protection across all components
-- **Performance Optimization**: Better state management and reduced API calls
-- **Docker Configuration**: Updated docker-compose with Gemini support
-
-### Bug Fixes
-
-- **P0/P1 Bugs**: All critical bugs resolved
-- **P2/P3 Bugs**: All high-priority bugs resolved or marked as "Won't Fix" with documentation
-- **P4/P5 Bugs**: Minor bugs resolved or documented with explanation
-
-### No Features Dropped
-
-All planned features from M0 proposal were successfully implemented except for Smart Daily Summary Alerts, which was intentionally dropped to focus on core AI/ML capabilities.
