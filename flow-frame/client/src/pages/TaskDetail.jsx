@@ -4,6 +4,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { fetchProjectData, updateTask, uploadAttachments, fetchAttachments, deleteAttachment, addComment, fetchComments, deleteComment } from '../redux/slices/projectSlice';
 import { fetchUsers } from '../redux/slices/userSlice';
 import { ArrowLeft, Calendar, User, Tag, Clock, MessageSquare, Paperclip, Edit3, Save, X, Upload, File, Image, FileText } from 'lucide-react';
+import { canCurrentUserEdit } from '../utils/permissions';
+import { interactionService } from '../services/interactionService';
 
 const TaskDetail = () => {
   const { taskId } = useParams();
@@ -58,10 +60,24 @@ const TaskDetail = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (task && task._id) {
-      dispatch(fetchAttachments(task._id));
-      dispatch(fetchComments(task._id));
-    }
+    const trackView = async () => {
+      if (task && task._id) {
+        dispatch(fetchAttachments(task._id));
+        dispatch(fetchComments(task._id));
+        
+        try {
+          await interactionService.recordInteraction(task._id, 'viewed', {
+            title: task.title,
+            status: task.status,
+            priority: task.priority
+          });
+        } catch (error) {
+          console.error('Failed to record view interaction:', error);
+        }
+      }
+    };
+    
+    trackView();
   }, [dispatch, task?._id]);
 
   useEffect(() => {
@@ -82,6 +98,16 @@ const TaskDetail = () => {
     if (editedTask) {
       try {
         await dispatch(updateTask(editedTask)).unwrap();
+        
+        try {
+          await interactionService.recordInteraction(task._id, 'task_updated', {
+            field: 'task_details',
+            changes: 'Task details modified'
+          });
+        } catch (error) {
+          console.error('Failed to record task update interaction:', error);
+        }
+        
         setIsEditing(false);
       } catch (error) {
         console.error('Failed to update task:', error);
@@ -98,6 +124,16 @@ const TaskDetail = () => {
     if (comment.trim() && task?._id) {
       try {
         await dispatch(addComment({ taskId: task._id, text: comment })).unwrap();
+        
+        try {
+          await interactionService.recordInteraction(task._id, 'comment_added', {
+            commentLength: comment.length,
+            commentPreview: comment.substring(0, 50) + (comment.length > 50 ? '...' : '')
+          });
+        } catch (error) {
+          console.error('Failed to record comment interaction:', error);
+        }
+        
         setComment('');
       } catch (error) {
         console.error('Failed to add comment:', error);
@@ -113,6 +149,17 @@ const TaskDetail = () => {
     setUploading(true);
     try {
       await dispatch(uploadAttachments({ taskId: task._id, files })).unwrap();
+      
+              try {
+          await interactionService.recordInteraction(task._id, 'file_uploaded', {
+            fileCount: files.length,
+            fileNames: files.map(f => f.name),
+            totalSize: files.reduce((sum, f) => sum + f.size, 0)
+          });
+        } catch (error) {
+          console.error('Failed to record file upload interaction:', error);
+        }
+      
       setShowAttachmentUpload(false);
     } catch (error) {
       console.error('Failed to upload attachments:', error);
@@ -264,31 +311,35 @@ const TaskDetail = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-3 ml-6">
-                  {isEditing ? (
+                  {canCurrentUserEdit() && (
                     <>
-                      <button
-                        onClick={handleSave}
-                        className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl"
-                      >
-                        <Save size={16} />
-                        Save
-                      </button>
-                      <button
-                        onClick={handleCancel}
-                        className="flex items-center gap-2 px-6 py-3 bg-white/80 backdrop-blur-sm text-gray-700 rounded-xl hover:bg-white transition-all duration-200 shadow-sm"
-                      >
-                        <X size={16} />
-                        Cancel
-                      </button>
+                      {isEditing ? (
+                        <>
+                          <button
+                            onClick={handleSave}
+                            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl"
+                          >
+                            <Save size={16} />
+                            Save
+                          </button>
+                          <button
+                            onClick={handleCancel}
+                            className="flex items-center gap-2 px-6 py-3 bg-white/80 backdrop-blur-sm text-gray-700 rounded-xl hover:bg-white transition-all duration-200 shadow-sm"
+                          >
+                            <X size={16} />
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          onClick={() => setIsEditing(true)}
+                          className="flex items-center gap-2 px-6 py-3 bg-white/80 backdrop-blur-sm text-gray-700 rounded-xl hover:bg-white transition-all duration-200 shadow-sm"
+                        >
+                          <Edit3 size={16} />
+                          Edit
+                        </button>
+                      )}
                     </>
-                  ) : (
-                    <button
-                      onClick={() => setIsEditing(true)}
-                      className="flex items-center gap-2 px-6 py-3 bg-white/80 backdrop-blur-sm text-gray-700 rounded-xl hover:bg-white transition-all duration-200 shadow-sm"
-                    >
-                      <Edit3 size={16} />
-                      Edit
-                    </button>
                   )}
                 </div>
               </div>
@@ -305,13 +356,15 @@ const TaskDetail = () => {
                   </div>
                   Description
                 </h2>
-                <button
-                  onClick={() => setShowAttachmentUpload(!showAttachmentUpload)}
-                  className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
-                >
-                  <Paperclip size={16} />
-                  Attach files
-                </button>
+                {canCurrentUserEdit() && (
+                  <button
+                    onClick={() => setShowAttachmentUpload(!showAttachmentUpload)}
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+                  >
+                    <Paperclip size={16} />
+                    Attach files
+                  </button>
+                )}
               </div>
 
               {/* Attachment Upload */}
@@ -440,24 +493,26 @@ const TaskDetail = () => {
               </h2>
               
               {/* Add Comment */}
-              <div className="mb-8">
-                <textarea
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="Add a comment..."
-                  rows={4}
-                  className="w-full bg-white/50 backdrop-blur-sm border-0 rounded-xl px-6 py-4 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none shadow-sm"
-                />
-                <div className="flex justify-end mt-4">
-                  <button
-                    onClick={handleAddComment}
-                    disabled={!comment.trim()}
-                    className="px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:from-green-700 hover:to-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
-                  >
-                    Add Comment
-                  </button>
+              {canCurrentUserEdit() && (
+                <div className="mb-8">
+                  <textarea
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="Add a comment..."
+                    rows={4}
+                    className="w-full bg-white/50 backdrop-blur-sm border-0 rounded-xl px-6 py-4 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none shadow-sm"
+                  />
+                  <div className="flex justify-end mt-4">
+                    <button
+                      onClick={handleAddComment}
+                      disabled={!comment.trim()}
+                      className="px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:from-green-700 hover:to-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
+                    >
+                      Add Comment
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Comments List */}
               <div className="space-y-6">

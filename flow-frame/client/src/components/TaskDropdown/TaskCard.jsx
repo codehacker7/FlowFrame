@@ -9,13 +9,13 @@ import EditTaskModal, {
 } from "@/components/TaskDropdown/EditTaskModal.jsx";
 import { deleteTaskById, updateTaskById } from "@/redux/slices/aiEpicSlice.js";
 import { toast } from "@/hooks/use-toast.jsx";
+import { canCurrentUserEdit } from "../../utils/permissions";
 
 const TaskCard = ({
   taskId,
   selectedApprovals,
   onApprovalChange,
   onAutoAssignTask,
-  getTicketNumber,
   openModal,
   autoAssignTaskLoading,
   taskAssignmentDetails,
@@ -132,14 +132,7 @@ const TaskCard = ({
                   </div>
                 )}
                 <span
-                  className={cn(
-                    "px-2 py-1 rounded-full text-xs font-medium",
-                    task.priority === "high"
-                      ? "bg-red-100 text-red-800"
-                      : task.priority === "medium"
-                        ? "bg-yellow-100 text-yellow-800"
-                        : "bg-green-100 text-green-800"
-                  )}
+                  className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
                 >
                   {task.priority?.toUpperCase()}
                 </span>
@@ -147,15 +140,17 @@ const TaskCard = ({
             </div>
 
             <div className="flex items-center gap-1">
-              <button
-                onClick={() => onTaskEdit(task)}
-                className="p-1.5 hover:bg-primary/10 rounded transition-colors"
-                title="Edit task"
-              >
-                <Edit3 size={14} style={{ color: "var(--color-primary)" }} />
-              </button>
+              {canCurrentUserEdit() && (
+                <button
+                  onClick={() => onTaskEdit(task)}
+                  className="p-1.5 hover:bg-primary/10 rounded transition-colors"
+                  title="Edit task"
+                >
+                  <Edit3 size={14} style={{ color: "var(--color-primary)" }} />
+                </button>
+              )}
 
-              {!assignee && (
+              {!assignee && canCurrentUserEdit() && (
                 <button
                   onClick={() => onAutoAssignTask(task.id)}
                   disabled={autoAssignTaskLoading[task.id]}

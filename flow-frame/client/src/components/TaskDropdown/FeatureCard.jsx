@@ -74,10 +74,7 @@ const FeatureCard = ({
   return (
     <div className="space-y-3">
       <div
-        className={cn(
-          'p-6 rounded-xl border-l-4 border border-border shadow-sm hover:shadow-md transition-all duration-200',
-          getPriorityColor(feature.priority)
-        )}
+        className="p-6 rounded-xl border-l-4 border border-border  hover:shadow-md transition-all duration-200"
         style={{
           backgroundColor: 'var(--color-background)',
           borderColor: 'var(--color-border)',
@@ -106,10 +103,7 @@ const FeatureCard = ({
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
-                  <h4
-                    className="text-lg font-semibold"
-                    style={{ color: 'var(--color-text)' }}
-                  >
+                  <h4 className="text-lg font-semibold">
                     {feature.title}
                   </h4>
                   {feature.isApproved && (
@@ -119,25 +113,19 @@ const FeatureCard = ({
                   )}
                 </div>
                 {feature.description && (
-                  <p
-                    className="text-base mb-4 leading-relaxed"
-                    style={{ color: 'var(--color-textSecondary)' }}
-                  >
+                  <p className="text-base mb-4 leading-relaxed">
                     {feature.description}
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-4">
                   <span className="flex items-center gap-1 text-sm">
                     <Clock size={14} />
-                    <span style={{ color: 'var(--color-text)' }}>
+                    <span>
                       {estimatedFeatureHours}h estimated
                     </span>
                   </span>
                   {feature.assignee && (
-                    <span
-                      className="text-sm font-medium"
-                      style={{ color: 'var(--color-primary)' }}
-                    >
+                    <span className="text-sm font-medium">
                       Assigned to {feature.assignee}
                     </span>
                   )}
@@ -162,7 +150,7 @@ const FeatureCard = ({
                   className="p-2 hover:bg-primary/10 rounded-lg transition-colors"
                   title="Edit feature"
                 >
-                  <Edit3 size={16} style={{ color: 'var(--color-primary)' }} />
+                  <Edit3 size={16} />
                 </button>
               </div>
             </div>

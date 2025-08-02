@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { User, BarChart3, Kanban, Zap, List, Calendar } from "lucide-react";
+import { User, BarChart3, Kanban, Zap, List, Calendar, UserCheck } from "lucide-react";
 import { CheckSquare } from "lucide-react";
 
-// Minimal task productivity and sprint management logo
 const FlowFrameLogo = ({ size = 40, className = "" }) => (
   <div className={`relative ${className}`} style={{ width: size, height: size }}>
     <div className="absolute top-2 left-2 w-8 h-3 bg-gray-300 rounded-sm"></div>
@@ -25,10 +24,12 @@ export default function Navbar() {
   }, []);
 
   const isProjectManager = user && user.roles && user.roles.includes("project_manager");
+  const isDeveloper = user && user.roles && user.roles.some(role => ["developer", "designer", "tester"].includes(role));
 
   const navigationItems = [
     { name: "Dashboard", path: "/home", icon: BarChart3 },
     ...(isProjectManager ? [{ name: "Epic", path: "/epic-generator", icon: CheckSquare }] : []),
+    ...(isDeveloper ? [{ name: "For You", path: "/for-you", icon: UserCheck }] : []),
     { name: "Boards", path: "/boards", icon: Kanban },
     ...(isProjectManager ? [{ name: "Sprints", path: "/sprints", icon: Calendar }] : []),
     { name: "Backlog", path: "/backlog", icon: List },
@@ -43,7 +44,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 w-full flex items-center justify-between px-12 py-3 bg-white border-b border-gray-200 shadow-sm">
+    <nav className="w-full flex items-center justify-between px-12 py-3 bg-white border-b border-gray-200 shadow-sm">
       <div
         className="flex items-center gap-3 cursor-pointer group"
         onClick={() => handleNavigation("/home")}

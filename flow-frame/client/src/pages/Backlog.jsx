@@ -3,6 +3,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchProjectData, updateTaskStatus } from '../redux/slices/projectSlice';
 import { fetchUsers } from '../redux/slices/userSlice';
+import { canCurrentUserEdit } from '../utils/permissions';
+import { interactionService } from '../services/interactionService';
 
 const Backlog = () => {
   const dispatch = useDispatch();
@@ -205,8 +207,19 @@ const Backlog = () => {
 
   // Handle status change
   const handleStatusChange = async (taskId, newStatus) => {
+    if (!canCurrentUserEdit()) {
+      return; // Prevent status change for non-editors
+    }
     try {
       await dispatch(updateTaskStatus({ id: taskId, status: newStatus })).unwrap();
+      
+      try {
+        await interactionService.recordInteraction(taskId, 'status_changed', {
+          changeType: 'status_update'
+        }, null, newStatus);
+      } catch (error) {
+        console.error('Failed to record status change interaction:', error);
+      }
     } catch (error) {
       console.error('Failed to update task status:', error);
     }
@@ -614,15 +627,21 @@ const Backlog = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <select
-                        value={task.status}
-                        onChange={(e) => handleStatusChange(task._id, e.target.value)}
-                        className={`text-xs font-medium border rounded-full px-2.5 py-0.5 ${getStatusColor(task.status)} focus:outline-none focus:ring-2 focus:ring-blue-500`}
-                      >
-                        <option value="todo">To Do</option>
-                        <option value="in-progress">In Progress</option>
-                        <option value="done">Done</option>
-                      </select>
+                      {canCurrentUserEdit() ? (
+                        <select
+                          value={task.status}
+                          onChange={(e) => handleStatusChange(task._id, e.target.value)}
+                          className={`text-xs font-medium border rounded-full px-2.5 py-0.5 ${getStatusColor(task.status)} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                        >
+                          <option value="todo">To Do</option>
+                          <option value="in-progress">In Progress</option>
+                          <option value="done">Done</option>
+                        </select>
+                      ) : (
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusColor(task.status)}`}>
+                          {task.status === 'todo' ? 'To Do' : task.status === 'in-progress' ? 'In Progress' : 'Done'}
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {(() => {

@@ -1,6 +1,7 @@
 import React from "react";
 import { UserPlus } from "lucide-react";
 import { useNavigate } from 'react-router-dom';
+import { canCurrentUserEdit } from "../../utils/permissions";
 
 const TaskCardBoard = ({
   task,
@@ -44,20 +45,23 @@ const TaskCardBoard = ({
 
   const handleDragStart = (e) => {
     e.stopPropagation();
-    onDragStart();
+    if (canCurrentUserEdit()) {
+      onDragStart();
+    }
   };
 
   const getTaskId = () => {
     const taskId = task.id || task._id;
+    console.log(taskId);
     if (!taskId) return "N/A";
     return typeof taskId === "string"
-      ? taskId.slice(0, 8)
-      : taskId.toString().slice(0, 8);
+      ? taskId.slice(-8)
+      : taskId.toString().slice(-8);
   };
 
   return (
     <div
-      draggable={!isUpdating}
+      draggable={!isUpdating && canCurrentUserEdit()}
       onDragStart={handleDragStart}
       onClick={handleClick}
       className={`p-4 bg-white rounded-lg border border-gray-200 hover:shadow-md transition-all cursor-pointer group ${

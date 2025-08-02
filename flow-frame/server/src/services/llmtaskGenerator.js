@@ -1,13 +1,42 @@
 const { v4: uuidv4 } = require("uuid");
 const { Project } = require("../models/Project");
 const Together = require("together-ai");
+const OpenAI = require("openai");
+const { GoogleGenerativeAI } = require("@google/generative-ai");
 const Sprint = require("../models/Sprint");
 const fetch = (...args) => import("node-fetch").then(mod => mod.default(...args));
 
-// Initialize Together AI client
-const together = new Together({
-  apiKey: "b1790793d629e6209ee825e097d867b891ece86eb5d9ada3c6ba65352333ebee"
-});
+// LLM Provider Configuration
+const LLM_PROVIDER = process.env.LLM_PROVIDER || "openai"; // Default to OpenAI
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
+const TOGETHER_AI_KEY = process.env.TOGETHER_AI_KEY || "b1790793d629e6209ee825e097d867b891ece86eb5d9ada3c6ba65352333ebee";
+const TOGETHER_MODEL = process.env.TOGETHER_MODEL || "meta-llama/Llama-3.3-70B-Instruct-Turbo-Free";
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash-exp";
+
+// Initialize LLM clients
+let openai = null;
+let together = null;
+let gemini = null;
+
+if (LLM_PROVIDER === "openai" && OPENAI_API_KEY) {
+  openai = new OpenAI({
+    apiKey: OPENAI_API_KEY
+  });
+  console.log("LLM Provider: OpenAI");
+} else if (LLM_PROVIDER === "gemini" && GEMINI_API_KEY) {
+  const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+  gemini = genAI.getGenerativeModel({ model: GEMINI_MODEL });
+  console.log("LLM Provider: Gemini");
+} else if (LLM_PROVIDER === "together" || (!OPENAI_API_KEY && !GEMINI_API_KEY)) {
+  together = new Together({
+    apiKey: TOGETHER_AI_KEY
+  });
+  console.log("LLM Provider: Together AI");
+} else {
+  console.warn("No valid LLM provider configured. Please set OPENAI_API_KEY, GEMINI_API_KEY, or use LLM_PROVIDER=together");
+}
 
 // RAG service configuration
 const RAG_SERVICE_URL = process.env.RAG_SERVICE_URL || "http://localhost:8002";
@@ -326,6 +355,82 @@ function preprocessPrompt(prompt) {
     : `Implement functionality for: ${prompt}`;
 }
 
+/**
+ * Call LLM API based on configured provider
+ */
+async function callLLM(messages, options = {}) {
+  const defaultOptions = {
+    maxTokens: 4000,
+    temperature: 0.7
+  };
+  
+  const finalOptions = { ...defaultOptions, ...options };
+
+  if (LLM_PROVIDER === "openai" && openai) {
+    console.log("Using OpenAI API for LLM call");
+    try {
+      const response = await openai.chat.completions.create({
+        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        messages: messages,
+        max_tokens: finalOptions.maxTokens,
+        temperature: finalOptions.temperature
+      });
+
+      return response.choices?.[0]?.message?.content;
+    } catch (error) {
+      console.error("OpenAI API Error:", error);
+      throw new Error(`OpenAI API error: ${error.message}`);
+    }
+  } else if (LLM_PROVIDER === "gemini" && gemini) {
+    console.log("Using Gemini API for LLM call");
+    try {
+      // Convert OpenAI-style messages to Gemini format
+      const prompt = messages.map(msg => {
+        if (msg.role === 'system') {
+          return `System: ${msg.content}`;
+        } else if (msg.role === 'user') {
+          return `User: ${msg.content}`;
+        } else if (msg.role === 'assistant') {
+          return `Assistant: ${msg.content}`;
+        }
+        return msg.content;
+      }).join('\n\n');
+
+      const result = await gemini.generateContent({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          maxOutputTokens: finalOptions.maxTokens,
+          temperature: finalOptions.temperature,
+        },
+      });
+
+      const response = await result.response;
+      return response.text();
+    } catch (error) {
+      console.error("Gemini API Error:", error);
+      throw new Error(`Gemini API error: ${error.message}`);
+    }
+  } else if (together) {
+    console.log("Using Together AI API for LLM call");
+    try {
+      const response = await together.chat.completions.create({
+        messages: messages,
+        model: process.env.TOGETHER_MODEL || "meta-llama/Llama-3.3-70B-Instruct-Turbo-Free",
+        max_tokens: finalOptions.maxTokens,
+        temperature: finalOptions.temperature,
+        stream: false
+      });
+
+      return response.choices?.[0]?.message?.content;
+    } catch (error) {
+      console.error("Together AI API Error:", error);
+      throw new Error(`Together AI API error: ${error.message}`);
+    }
+  } else {
+    throw new Error("No LLM provider available. Please configure OPENAI_API_KEY, GEMINI_API_KEY, or set LLM_PROVIDER=together");
+  }
+}
+
 async function generateSprintStructure(userPrompt, attachments = []) {
   const cleanedPrompt = preprocessPrompt(userPrompt);
   let documentContext = '';
@@ -456,19 +561,15 @@ Do NOT add any extra text. Just the raw JSON array.`;
   ];
 
   try {
-    const response = await together.chat.completions.create({
-      messages: messages,
-      model: "meta-llama/Llama-3.3-70B-Instruct-Turbo-Free",
-      max_tokens: 4000,
-      temperature: 0.7,
-      stream: false
+    console.log(`Generating sprint structure using ${LLM_PROVIDER.toUpperCase()} provider...`);
+    const rawReply = await callLLM(messages, {
+      maxTokens: 4000,
+      temperature: 0.7
     });
 
-    const rawReply = response.choices?.[0]?.message?.content;
-
-  if (!rawReply) {
-      throw new Error('No response content from Together AI API');
-  }
+    if (!rawReply) {
+      throw new Error(`No response content from ${LLM_PROVIDER.toUpperCase()} API`);
+    }
 
   try {
     let cleanedReply = rawReply.replace(/```json/g, "").replace(/```/g, "").trim();
@@ -561,8 +662,8 @@ Do NOT add any extra text. Just the raw JSON array.`;
     throw new Error('Failed to parse LLM response. Server error. Please try again later.');
     }
   } catch (error) {
-    console.error('Together AI API Error:', error);
-    throw new Error(`Together AI API error: ${error.message}`);
+    console.error(`${LLM_PROVIDER.toUpperCase()} API Error:`, error);
+    throw new Error(`${LLM_PROVIDER.toUpperCase()} API error: ${error.message}`);
   }
 }
 

@@ -81,6 +81,7 @@ router.post(
         message:
           "Account created successfully. Please check your email to verify your account.",
         user: {
+          _id: user._id,
           email: user.email,
           name: user.name,
           roles: user.roles,
@@ -115,6 +116,7 @@ router.post(
       res.json({
         token: sign(user),
         user: {
+          _id: user._id,
           email: user.email,
           name: user.name,
           roles: user.roles,
@@ -157,6 +159,7 @@ router.post(
       res.json({
         message: "Email verified successfully",
         user: {
+          _id: user._id,
           email: user.email,
           name: user.name,
           isEmailVerified: user.isEmailVerified,
